@@ -17,8 +17,12 @@ import (
 )
 
 const (
-	repoOwner = "iniwex5"
-	repoName  = "vohive-release"
+	repoOwner = "Melatonin-Capsule"
+	repoName  = "cellharbor"
+	// updateTokenEnv is optional for public releases. It must contain a GitHub
+	// fine-grained token with read-only "Contents" access when the release
+	// repository is private.
+	updateTokenEnv = "CELLHARBOR_UPDATE_TOKEN"
 )
 
 type Release struct {
@@ -41,16 +45,28 @@ type UpdateInfo struct {
 	IsDocker    bool   `json:"is_docker"`
 }
 
+func githubRequest(method, url string) (*http.Request, error) {
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "CellHarbor-Updater")
+	if token := strings.TrimSpace(os.Getenv(updateTokenEnv)); token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	return req, nil
+}
+
 // CheckUpdate 检查是否有新版本
 func CheckUpdate() (*UpdateInfo, error) {
 	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", repoOwner, repoName)
 
 	client := &http.Client{Timeout: 10 * time.Second}
-	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
+	req, err := githubRequest(http.MethodGet, apiURL)
 	if err != nil {
 		return nil, fmt.Errorf("create request failed: %w", err)
 	}
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -108,11 +124,18 @@ func ApplyUpdate() error {
 	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", repoOwner, repoName)
 	client := &http.Client{Timeout: 15 * time.Second}
 
-	resp, err := client.Get(apiURL)
+	req, err := githubRequest(http.MethodGet, apiURL)
+	if err != nil {
+		return fmt.Errorf("failed to create release request: %w", err)
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to fetch release info: %w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("github api returned status: %d", resp.StatusCode)
+	}
 
 	var release Release
 	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
@@ -144,7 +167,11 @@ func ApplyUpdate() error {
 	logger.Info("开始下载更新", "url", downloadURL)
 
 	// 下载二进制
-	dlResp, err := http.Get(downloadURL)
+	downloadReq, err := githubRequest(http.MethodGet, downloadURL)
+	if err != nil {
+		return fmt.Errorf("failed to create update download request: %w", err)
+	}
+	dlResp, err := client.Do(downloadReq)
 	if err != nil {
 		return fmt.Errorf("failed to download update: %w", err)
 	}
