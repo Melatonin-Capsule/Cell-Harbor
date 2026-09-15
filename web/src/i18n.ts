@@ -17,7 +17,11 @@ const messages = {
     confirmPassword: '确认新密码', updateCredentials: '更新凭证', systemInfo: '系统信息', runtime: '运行环境',
     version: '版本', checkUpdate: '检查更新', buildTime: '构建时间', configPath: '配置路径',
     browserNotifications: '浏览器提醒', enabled: '已启用', enableNotifications: '启用提醒',
-    apiDocs: 'API 文档', apiDocsDescription: '打开后端直出的 OpenAPI 页面', openApiDocs: '打开 API 文档'
+    apiDocs: 'API 文档', apiDocsDescription: '打开后端直出的 OpenAPI 页面', openApiDocs: '打开 API 文档',
+    dashboardTitle: '设备监控', dashboardSubtitle: '实时查看设备状态与出口 IP', devicesTitle: '设备管理', devicesSubtitle: '查看设备信息、编辑配置、执行 AT 指令',
+    smsTitle: '短信中心', smsSubtitle: '按联系人聚合，点击进入会话明细', logsTitle: '实时日志', logsSubtitle: '查看系统运行日志，支持过滤和搜索',
+    proxyTitle: '代理管理', proxySubtitle: '管理本地出站代理和 VoWiFi 漫游前置代理', infrastructureTitle: '网络与证书', infrastructureSubtitle: '管理 DDNS-go、ACME 证书续期及相关系统日志',
+    asteriskTitle: 'Asterisk 通话管理', asteriskSubtitle: '管理 Groundwire 等软电话使用的 SIP 分机账号。', webPhoneTitle: '浏览器电话', webPhoneSubtitle: '通过 WebRTC 使用浏览器麦克风和扬声器；运营商外呼仍由 Asterisk 关联的 modem 完成。'
   },
   en: {
     dashboard: 'Dashboard', devices: 'Devices', browserPhone: 'Browser Phone', asterisk: 'Asterisk Users',
@@ -31,7 +35,11 @@ const messages = {
     confirmPassword: 'Confirm password', updateCredentials: 'Update credentials', systemInfo: 'System information', runtime: 'Runtime environment',
     version: 'Version', checkUpdate: 'Check for updates', buildTime: 'Build time', configPath: 'Configuration path',
     browserNotifications: 'Browser notifications', enabled: 'Enabled', enableNotifications: 'Enable notifications',
-    apiDocs: 'API documentation', apiDocsDescription: 'Open the backend OpenAPI page', openApiDocs: 'Open API documentation'
+    apiDocs: 'API documentation', apiDocsDescription: 'Open the backend OpenAPI page', openApiDocs: 'Open API documentation',
+    dashboardTitle: 'Device monitor', dashboardSubtitle: 'View device status and egress IP addresses in real time', devicesTitle: 'Device management', devicesSubtitle: 'View device information, edit configuration, and run AT commands',
+    smsTitle: 'SMS center', smsSubtitle: 'Messages are grouped by contact; select one to open the conversation', logsTitle: 'Live logs', logsSubtitle: 'View, filter, and search system logs',
+    proxyTitle: 'Proxy management', proxySubtitle: 'Manage local outbound proxies and VoWiFi roaming upstream proxies', infrastructureTitle: 'Network and certificates', infrastructureSubtitle: 'Manage DDNS-go, ACME certificate renewal, and related system logs',
+    asteriskTitle: 'Asterisk call management', asteriskSubtitle: 'Manage SIP extension accounts for Groundwire and other softphones.', webPhoneTitle: 'Browser phone', webPhoneSubtitle: 'Use your browser microphone and speakers through WebRTC; carrier calls are still placed by the Asterisk-linked modem.'
   },
   ja: {
     dashboard: 'ダッシュボード', devices: 'デバイス管理', browserPhone: 'ブラウザ電話', asterisk: 'Asterisk ユーザー',
@@ -45,7 +53,11 @@ const messages = {
     confirmPassword: 'パスワードの確認', updateCredentials: '認証情報を更新', systemInfo: 'システム情報', runtime: '実行環境',
     version: 'バージョン', checkUpdate: '更新を確認', buildTime: 'ビルド時刻', configPath: '設定ファイルのパス',
     browserNotifications: 'ブラウザ通知', enabled: '有効', enableNotifications: '通知を有効化',
-    apiDocs: 'API ドキュメント', apiDocsDescription: 'バックエンドの OpenAPI ページを開く', openApiDocs: 'API ドキュメントを開く'
+    apiDocs: 'API ドキュメント', apiDocsDescription: 'バックエンドの OpenAPI ページを開く', openApiDocs: 'API ドキュメントを開く',
+    dashboardTitle: 'デバイス監視', dashboardSubtitle: 'デバイス状態と出口 IP をリアルタイムで確認します', devicesTitle: 'デバイス管理', devicesSubtitle: 'デバイス情報の確認、設定編集、AT コマンド実行',
+    smsTitle: 'SMS センター', smsSubtitle: '連絡先ごとに表示し、選択すると会話の詳細を開きます', logsTitle: 'リアルタイムログ', logsSubtitle: 'システムログの表示、絞り込み、検索',
+    proxyTitle: 'プロキシ管理', proxySubtitle: 'ローカル送信プロキシと VoWiFi ローミング上流プロキシを管理します', infrastructureTitle: 'ネットワークと証明書', infrastructureSubtitle: 'DDNS-go、ACME 証明書更新、関連するシステムログを管理します',
+    asteriskTitle: 'Asterisk 通話管理', asteriskSubtitle: 'Groundwire などのソフトフォン用 SIP 内線アカウントを管理します。', webPhoneTitle: 'ブラウザ電話', webPhoneSubtitle: 'WebRTC でブラウザのマイクとスピーカーを使用します。キャリア発信は引き続き Asterisk に接続されたモデムが行います。'
   }
 } as const
 

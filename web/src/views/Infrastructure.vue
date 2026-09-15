@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import RefreshButton from '../components/RefreshButton.vue'
 import { infrastructureService, type InfrastructureStatus } from '../services/infrastructure'
 
@@ -81,7 +82,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader title="网络与证书" subtitle="管理 DDNS-go、ACME 证书续期及相关系统日志">
+    <PageHeader :title="t('infrastructureTitle')" :subtitle="t('infrastructureSubtitle')">
       <template #actions><RefreshButton :loading="loading" @click="load" /></template>
     </PageHeader>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">

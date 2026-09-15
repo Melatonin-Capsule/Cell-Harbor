@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import EmptyState from '../components/EmptyState.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
 import ErrorState from '../components/ErrorState.vue'
@@ -498,7 +499,7 @@ usePollingScheduler(() => fetchUpstream({ silent: true }), 10000, {
 
 <template>
   <div class="max-w-7xl mx-auto">
-    <PageHeader title="代理管理" subtitle="管理本地出站代理和 VoWiFi 漫游前置代理" />
+    <PageHeader :title="t('proxyTitle')" :subtitle="t('proxySubtitle')" />
 
     <!-- Tab 切换 -->
     <el-tabs v-model="activeTab" class="proxy-tabs mb-4">

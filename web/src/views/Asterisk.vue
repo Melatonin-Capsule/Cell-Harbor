@@ -5,6 +5,7 @@ import { applyAsterisk, deleteSIPUser, enableWebRTC, getAsterisk, getWebRTCSetti
 import { toAppError } from '../services/http'
 import { devicesService } from '../services/devices'
 import { infrastructureService } from '../services/infrastructure'
+import { t } from '../i18n'
 import type { DeviceListVM } from '../types/view-model'
 import type { DiscoveredDevice } from '../types/api'
 
@@ -161,7 +162,7 @@ onMounted(refresh)
 <template>
   <main class="asterisk-page" v-loading="loading">
     <header class="page-heading">
-      <div><h1>Asterisk 通话管理</h1><p>管理 Groundwire 等软电话使用的 SIP 分机账号。</p></div>
+      <div><h1>{{ t('asteriskTitle') }}</h1><p>{{ t('asteriskSubtitle') }}</p></div>
       <div class="actions">
         <el-button :disabled="loading || applying || saving" @click="refresh">刷新状态</el-button>
         <el-button type="primary" :disabled="!state || applying || saving" @click="open()">新增用户</el-button>

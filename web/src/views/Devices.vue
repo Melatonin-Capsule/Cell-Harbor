@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import ErrorState from '../components/ErrorState.vue'
 import RefreshButton from '../components/RefreshButton.vue'
 import DeviceListPanel from '../components/DeviceListPanel.vue'
@@ -1240,7 +1241,7 @@ usePollingScheduler(async () => {
 
 <template>
   <div class="devices-page max-w-7xl mx-auto">
-    <PageHeader title="设备管理" subtitle="查看设备信息、编辑配置、执行 AT 指令">
+    <PageHeader :title="t('devicesTitle')" :subtitle="t('devicesSubtitle')">
       <template #actions>
         <div class="flex items-center gap-2">
           <RefreshButton :loading="loading" @click="fetchAll" />

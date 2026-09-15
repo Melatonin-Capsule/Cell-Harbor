@@ -9,6 +9,7 @@ import { toAppError } from '../services/http'
 import { smsService, type SmsThreadQueryParams } from '../services/sms'
 import { infrastructureService, type GroundwireAccount } from '../services/infrastructure'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
@@ -718,7 +719,7 @@ async function confirmDeleteThread(thread: SmsThread) {
 
 <template>
   <div ref="smsPageRef" class="sms-page h-[calc(100vh-140px)] flex flex-col">
-    <PageHeader title="短信中心" subtitle="按联系人聚合，点击进入会话明细">
+    <PageHeader :title="t('smsTitle')" :subtitle="t('smsSubtitle')">
       <template #actions>
         <div class="flex items-center gap-2">
           <RefreshButton :loading="loading" @click="refreshAll" />

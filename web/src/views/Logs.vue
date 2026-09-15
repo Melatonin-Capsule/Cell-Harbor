@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import { ArrowDownload24Regular, Delete24Regular, Pause24Regular, Play24Regular } from '@vicons/fluent'
 import { useLogsStore } from '../stores/logs'
 import { useEventStream } from '../composables/useEventStream'
@@ -169,7 +170,7 @@ watch(levelFilter, () => {
 
 <template>
   <div class="max-w-7xl mx-auto">
-    <PageHeader title="实时日志" subtitle="查看系统运行日志，支持过滤和搜索">
+    <PageHeader :title="t('logsTitle')" :subtitle="t('logsSubtitle')">
       <template #actions>
         <div class="flex items-center gap-2">
           <el-button @click="togglePause" :type="paused ? 'success' : 'warning'" class="!border-0">

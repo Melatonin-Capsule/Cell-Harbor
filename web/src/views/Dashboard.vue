@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DeviceCard from '../components/DeviceCard.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { t } from '../i18n'
 import EmptyState from '../components/EmptyState.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
 import ErrorState from '../components/ErrorState.vue'
@@ -129,7 +130,7 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHeader title="设备监控" subtitle="实时查看设备状态与出口 IP">
+    <PageHeader :title="t('dashboardTitle')" :subtitle="t('dashboardSubtitle')">
       <template #actions>
         <RefreshButton :loading="loading" @click="fetchDevices" />
       </template>

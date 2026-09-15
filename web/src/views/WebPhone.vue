@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { Inviter, Registerer, SessionState, UserAgent } from 'sip.js'
 import { getWebRTCSettings } from '../services/asterisk'
 import { toAppError } from '../services/http'
+import { t } from '../i18n'
 
 const extension = ref('')
 const webRTCUsers = ref<{ id: string; name: string; password: string }[]>([])
@@ -143,7 +144,7 @@ onBeforeUnmount(disconnect)
 
 <template>
   <main class="web-phone-page">
-    <header class="page-heading"><div><h1>浏览器电话</h1><p>通过 WebRTC 使用浏览器麦克风和扬声器；运营商外呼仍由 Asterisk 关联的 modem 完成。</p></div><el-tag :type="callState === 'connected' ? 'success' : registered ? 'primary' : 'info'">{{ stateLabel }}</el-tag></header>
+    <header class="page-heading"><div><h1>{{ t('webPhoneTitle') }}</h1><p>{{ t('webPhoneSubtitle') }}</p></div><el-tag :type="callState === 'connected' ? 'success' : registered ? 'primary' : 'info'">{{ stateLabel }}</el-tag></header>
     <el-card shadow="never" class="phone-card">
       <el-alert type="info" :closable="false" show-icon title="需要 HTTPS、有效证书和麦克风权限。请使用单独启用“浏览器 WebRTC”的分机，勿与 Groundwire 共用。" />
       <div class="credentials"><el-select v-model="extension" placeholder="选择 WebRTC 分机" :disabled="connecting || callState !== 'idle'" @change="switchExtension"><el-option v-for="user in webRTCUsers" :key="user.id" :label="user.name ? `分机 ${user.id} · ${user.name}` : `分机 ${user.id}`" :value="user.id" /></el-select><span class="auto-connect">选择后自动连接</span><el-button v-if="registered" @click="disconnect">断开</el-button></div>
