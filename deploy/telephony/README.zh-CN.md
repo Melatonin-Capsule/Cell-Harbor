@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `asterisk/`：EC2x/EC25 的 Asterisk 示例配置；语音 AT 端口固定为 `/dev/ttyUSB2`。
+- `asterisk/`：EC2x/EC25 的 Asterisk 示例配置及内置 SIP 分机 `1001`；语音 AT 端口固定为 `/dev/ttyUSB2`。
 - `systemd/`：Asterisk 与 CellHarbor 的端口隔离，以及 ddns-go 更新服务。
 - `ddns-go/`：Docker Compose 和不含凭据的 ddns-go 配置模板。
 - `acme/`：CellHarbor ACME 配置模板。
@@ -27,7 +27,17 @@ sudo systemctl restart asterisk cellharbor
 docker compose -f /opt/ddns-go/compose.yaml up -d
 ```
 
-在 Asterisk 启用 `quectel.conf.example` 与 `extensions_ec20.conf.example` 前，先将号码、分机和密码替换为自己的值；这些文件仅作为参考，安装脚本不会写入 `/etc/asterisk`，避免覆盖既有 PBX 配置。
+在 Asterisk 启用示例前，先将号码、分机和密码替换为自己的值；这些文件仅作为参考，安装脚本不会写入 `/etc/asterisk`，避免覆盖既有 PBX 配置。
+
+`extensions_ec20.conf.example` 的来电规则会拨打内置分机 `1001`。新机器还原时，必须同时安装 `pjsip_ec20.conf.example`，并使用唯一随机密码：
+
+```sh
+sudo install -o root -g asterisk -m 0640 \
+  deploy/telephony/asterisk/pjsip_ec20.conf.example /etc/asterisk/pjsip_ec20.conf
+sudoedit /etc/asterisk/pjsip_ec20.conf
+```
+
+确认 `/etc/asterisk/pjsip.conf` 有 `#include "pjsip_ec20.conf"`，以及 `/etc/asterisk/extensions.conf` 有 `#include "extensions_ec20.conf"`，然后执行 `sudo asterisk -rx 'pjsip reload'` 与 `sudo asterisk -rx 'dialplan reload'`。若没有安装 1001，Asterisk 仍能启动，但来电拨号会失败；这是配置不完整，而非 CellHarbor 或 modem 错误。
 
 ## 端口所有权
 

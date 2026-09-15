@@ -1,0 +1,40 @@
+; Copy this file to /etc/asterisk/pjsip_ec20.conf, set a unique password,
+; then ensure /etc/asterisk/pjsip.conf contains:
+;   #include "pjsip_ec20.conf"
+
+[ec20-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+
+[ec20-udp6]
+type=transport
+protocol=udp
+bind=[::]:65170
+
+; Built-in Groundwire/SIP endpoint used by extensions_ec20.conf.example.
+[1001]
+type=endpoint
+rtp_ipv6=yes
+context=ec20-remote
+disallow=all
+allow=ulaw
+allow=alaw
+auth=1001
+aors=1001
+direct_media=no
+force_rport=yes
+rewrite_contact=yes
+rtp_symmetric=yes
+
+[1001]
+type=auth
+auth_type=userpass
+username=1001
+; Generate a unique value, for example: openssl rand -base64 32
+password=REPLACE_WITH_A_LONG_RANDOM_PASSWORD
+
+[1001]
+type=aor
+max_contacts=1
+remove_existing=yes

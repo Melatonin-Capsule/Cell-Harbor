@@ -8,7 +8,7 @@ exten => _X.,1,NoOp(Cellular outbound ${EXTEN})
  same => n,Hangup()
 
 [ec20-inbound]
-; Replace 1001 with a locally managed PJSIP endpoint.
+; Requires pjsip_ec20.conf.example (or another locally managed PJSIP/1001).
 exten => s,1,NoOp(Inbound cellular call from ${CALLERID(num)})
  same => n,Answer()
  same => n,Dial(PJSIP/1001,45)
