@@ -884,8 +884,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
       </el-tab-pane>
-      <el-tab-pane label="网络" name="network" lazy><SettingsNetworkCertificates view="network" /></el-tab-pane>
-      <el-tab-pane label="Certificates" name="certificates" lazy><SettingsNetworkCertificates view="certificates" /></el-tab-pane>
+      <el-tab-pane :label="t('network')" name="network" lazy><SettingsNetworkCertificates view="network" /></el-tab-pane>
+      <el-tab-pane :label="t('certificates')" name="certificates" lazy><SettingsNetworkCertificates view="certificates" /></el-tab-pane>
     </el-tabs>
   </div>
 </template>

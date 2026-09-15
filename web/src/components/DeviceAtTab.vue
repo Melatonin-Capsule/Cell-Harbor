@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Code24Regular, Warning24Regular } from '@vicons/fluent'
 import { AT_TEMPLATES } from '../constants/atTemplates'
 import { devicesService } from '../services/devices'
+import { t } from '../i18n'
 
 const props = defineProps<{
   deviceId: string
@@ -23,7 +24,7 @@ const canUseATTerminal = computed(() => Boolean(props.running) && hasATPort.valu
 const unavailableTitle = computed(() => {
   if (!props.running) return '当前设备未运行'
   if (!hasATPort.value) return '当前设备没有可用 AT 口'
-  return 'AT 终端暂不可用'
+  return t('atUnavailable')
 })
 const unavailableDescription = computed(() => {
   if (!props.running) {
@@ -87,8 +88,8 @@ function clearATHistory() {
         <el-icon size="22"><Code24Regular /></el-icon>
       </div>
       <div>
-        <div class="text-lg font-bold text-gray-900 dark:text-white">AT 终端</div>
-        <div class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">发送 AT 指令并查看回显（多行响应会完整返回）</div>
+        <div class="text-lg font-bold text-gray-900 dark:text-white">{{ t('atTerminal') }}</div>
+        <div class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{{ t('atTerminalDescription') }}</div>
       </div>
     </div>
 
@@ -106,7 +107,7 @@ function clearATHistory() {
       <!-- 交互历史面板 -->
     <div class="ui-panel-muted mt-4 p-4 h-[320px] overflow-auto flex flex-col gap-3 rounded-xl border border-gray-100 dark:border-white/10 relative">
       <div v-if="atHistory.length === 0 && !atSending" class="absolute inset-0 flex items-center justify-center text-sm text-gray-400">
-        暂无 AT 会话记录
+        {{ t('atHistoryEmpty') }}
       </div>
       <div v-for="(h, i) in atHistory" :key="h.ts + h.cmd + i" class="flex flex-col gap-2 w-full">
         
@@ -138,7 +139,7 @@ function clearATHistory() {
             <div class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
             <div class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce"></div>
           </div>
-          <span class="text-xs text-gray-400 ml-1">等待模组响应...</span>
+          <span class="text-xs text-gray-400 ml-1">{{ t('atWaiting') }}</span>
         </div>
       </div>
     </div>
@@ -154,7 +155,7 @@ function clearATHistory() {
       </div>
 
       <div class="space-y-1">
-        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">命令</div>
+        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{{ t('command') }}</div>
         <el-input
           v-model="atCmd"
           placeholder='例如 AT+CSQ (可自由编辑)'
@@ -164,16 +165,16 @@ function clearATHistory() {
       </div>
 
       <div class="space-y-1">
-        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">超时(ms)</div>
+        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{{ t('timeout') }}</div>
         <el-input v-model.number="atTimeoutMs" type="number" inputmode="numeric" placeholder="10000" />
       </div>
 
       <div class="space-y-1 self-end">
         <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider opacity-0 select-none">操作</div>
         <div class="flex items-center justify-end gap-2">
-          <el-button type="default" @click="clearATHistory" class="ui-button-plain">清空</el-button>
+          <el-button type="default" @click="clearATHistory" class="ui-button-plain">{{ t('clear') }}</el-button>
           <el-button type="primary" :loading="atSending" :disabled="!atCmd" @click="sendAT" class="!border-0">
-            发送
+            {{ t('send') }}
           </el-button>
         </div>
       </div>

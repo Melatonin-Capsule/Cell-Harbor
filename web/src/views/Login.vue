@@ -3,10 +3,16 @@ import { ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useRoute, useRouter } from 'vue-router'
 import { Person24Regular, LockClosed24Regular, ArrowRight24Regular } from '@vicons/fluent'
+import { useLocale, type Locale } from '../i18n'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const { locale, setLocale, t } = useLocale()
+
+function changeLocale(value: unknown) {
+  if (value === 'zh-CN' || value === 'en' || value === 'ja') setLocale(value as Locale)
+}
 
 const form = ref({
   username: '',
@@ -18,7 +24,7 @@ const loading = ref(false)
 async function handleLogin() {
   const { ElMessage } = await import('element-plus')
   if (!form.value.username || !form.value.password) {
-    ElMessage.warning('请输入用户名和密码')
+    ElMessage.warning(t('loginRequired'))
     return
   }
   
@@ -29,7 +35,7 @@ async function handleLogin() {
   loading.value = false
 
   if (success) {
-    ElMessage.success('欢迎回来')
+    ElMessage.success(t('welcomeBack'))
     const q = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     let redirect = q ? decodeURIComponent(q) : ''
     if (!redirect) {
@@ -50,7 +56,7 @@ async function handleLogin() {
       router.push('/')
     }
   } else {
-    ElMessage.error('登录失败，请检查凭证')
+    ElMessage.error(t('loginFailed'))
   }
 }
 </script>
@@ -61,6 +67,13 @@ async function handleLogin() {
     <div class="absolute -bottom-32 -right-32 w-[520px] h-[520px] rounded-full bg-purple-500/15 dark:bg-purple-500/20 blur-[120px] animate-pulse-slow" style="animation-delay: 2s" />
 
     <div class="relative w-full max-w-md p-1">
+      <div class="absolute right-3 top-3 z-20">
+        <el-select :model-value="locale" size="small" class="!w-32" @change="changeLocale">
+          <el-option label="简体中文" value="zh-CN" />
+          <el-option label="English" value="en" />
+          <el-option label="日本語" value="ja" />
+        </el-select>
+      </div>
       <div class="relative bg-white/70 dark:bg-[#141418]/70 backdrop-blur-xl border border-gray-100 dark:border-white/10 rounded-2xl p-8 shadow-2xl overflow-hidden group">
         <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/8 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
@@ -71,7 +84,7 @@ async function handleLogin() {
           <h2 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-400">
             CellHarbor
           </h2>
-          <p class="text-gray-500 dark:text-gray-400 text-sm mt-3 tracking-wide">4G 模组管理后台</p>
+          <p class="text-gray-500 dark:text-gray-400 text-sm mt-3 tracking-wide">{{ t('loginSubtitle') }}</p>
         </div>
 
         <form @submit.prevent="handleLogin" class="space-y-6 relative z-10">
@@ -83,7 +96,7 @@ async function handleLogin() {
               <input 
                 v-model="form.username" 
                 class="w-full bg-white/70 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-lg py-3 pl-10 pr-4 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500/40 transition-all font-mono text-sm"
-                placeholder="用户名"
+                :placeholder="t('username')"
                 type="text"
               />
             </div>
@@ -97,7 +110,7 @@ async function handleLogin() {
               <input 
                 v-model="form.password" 
                 class="w-full bg-white/70 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-lg py-3 pl-10 pr-4 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500/40 transition-all font-mono text-sm"
-                placeholder="密码"
+                :placeholder="t('password')"
                 type="password"
               />
             </div>
@@ -109,7 +122,7 @@ async function handleLogin() {
             class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transform active:scale-95 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             <span v-if="loading" class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            <span v-else>登录</span>
+            <span v-else>{{ t('signIn') }}</span>
             <ArrowRight24Regular v-if="!loading" class="w-5 h-5" />
           </button>
         </form>

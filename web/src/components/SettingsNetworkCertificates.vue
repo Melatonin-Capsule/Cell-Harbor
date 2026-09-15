@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { infrastructureService, type InfrastructureStatus } from '../services/infrastructure'
+import { t } from '../i18n'
 import { api } from '../stores/auth'
 
 type PanelSettings = {
@@ -80,11 +81,11 @@ onMounted(load)
   <template v-if="props.view === 'network'">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section class="ui-panel p-5 space-y-4">
-          <div class="flex items-center justify-between"><h2 class="text-lg font-bold">Web 界面监听</h2><el-tag type="warning">重启后生效</el-tag></div>
+          <div class="flex items-center justify-between"><h2 class="text-lg font-bold">{{ t('webListener') }}</h2><el-tag type="warning">{{ t('restartRequired') }}</el-tag></div>
           <p class="text-sm text-gray-500">设置 CellHarbor 管理界面的 HTTP 监听端口。保存后需重启服务，当前连接不会中断。</p>
           <div class="flex gap-3"><el-input-number v-model="listenPort" :min="1" :max="65535" class="!w-full" controls-position="right" /><el-button type="primary" :loading="savingPort" @click="savePort">保存</el-button></div>
           <div class="border-t border-gray-100 dark:border-white/10 pt-4"><label class="text-xs font-bold text-gray-500 uppercase tracking-wider">服务器 UDP 端口（Asterisk / Groundwire）</label><p class="text-xs text-gray-500 mt-1 mb-2">所有 SIP 分机共用此 IPv6 UDP 监听端口；保存后重启 Asterisk 服务生效。</p><el-input-number v-model="serverUDPPort" :min="1" :max="65535" class="!w-full" controls-position="right" /></div>
-          <div class="border-t border-gray-100 dark:border-white/10 pt-4 space-y-2"><div class="flex items-center justify-between gap-3"><div><label class="text-xs font-bold text-gray-500 uppercase tracking-wider">启用 HTTPS（SSL）</label><p class="text-xs text-gray-500 mt-1">开启后以 <code>https://</code> 访问此 Web 界面；关闭时即使证书存在也使用 <code>http://</code>。</p></div><el-switch v-model="sslEnabled" /></div><el-alert v-if="!panel?.certificate.exists" title="当前没有可用 SSL 证书；开启后保存会被拒绝，Web 界面将继续使用 HTTP。" type="warning" :closable="false" show-icon /></div>
+          <div class="border-t border-gray-100 dark:border-white/10 pt-4 space-y-2"><div class="flex items-center justify-between gap-3"><div><label class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ t('httpsEnabled') }}</label><p class="text-xs text-gray-500 mt-1">{{ t('httpsDescription') }}</p></div><el-switch v-model="sslEnabled" /></div><el-alert v-if="!panel?.certificate.exists" :title="t('noCertificate')" type="warning" :closable="false" show-icon /></div>
         </section>
         <section class="ui-panel p-5 space-y-4">
           <div class="flex items-center justify-between"><h2 class="text-lg font-bold">DDNS-go</h2><el-tag :type="status?.ddns.container === 'active' ? 'success' : 'warning'">{{ status?.ddns.container || '加载中' }}</el-tag></div>
