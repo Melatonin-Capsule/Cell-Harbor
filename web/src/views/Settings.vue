@@ -251,10 +251,23 @@ watch(() => emailForm.value.smtp_port, (newPort) => {
 
 
 import { systemService, type UpdateInfo } from '../services/system'
+import { browserNotificationPermission, requestBrowserNotificationPermission } from '../services/browser-notifications'
 
 const checkingUpdate = ref(false)
 const applyingUpdate = ref(false)
 const updateInfo = ref<UpdateInfo | null>(null)
+const browserNotificationState = ref(browserNotificationPermission())
+
+async function enableBrowserNotifications() {
+  browserNotificationState.value = await requestBrowserNotificationPermission()
+  if (browserNotificationState.value === 'granted') {
+    ElMessage.success('浏览器提醒已启用')
+  } else if (browserNotificationState.value === 'denied') {
+    ElMessage.warning('浏览器已阻止提醒，请在站点权限中允许通知')
+  } else {
+    ElMessage.warning('当前浏览器不支持系统通知')
+  }
+}
 
 async function doCheckUpdate() {
   checkingUpdate.value = true
@@ -401,6 +414,13 @@ onBeforeUnmount(() => {
             </div>
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
               <FieldRow label="配置路径" :value="systemInfo.config" monospace copyable />
+            </div>
+            <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
+              <FieldRow label="浏览器提醒" :value="browserNotificationState === 'granted' ? '已启用' : browserNotificationState === 'denied' ? '已阻止' : '未启用'">
+                <el-button size="small" type="primary" class="!border-0" :disabled="browserNotificationState === 'granted' || browserNotificationState === 'unsupported'" @click="enableBrowserNotifications">
+                  {{ browserNotificationState === 'granted' ? '已启用' : '启用提醒' }}
+                </el-button>
+              </FieldRow>
             </div>
             <div class="ui-panel-muted px-4 py-4">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

@@ -8,6 +8,7 @@ import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import './style.css'
 import { ElLoading } from 'element-plus'
+import { startBrowserNotifications } from './services/browser-notifications'
 
 let bootFinished = false
 let bootErrorOverlay: HTMLDivElement | null = null
@@ -138,6 +139,7 @@ router.onError((err) => {
 })
 
 app.mount('#app')
+startBrowserNotifications()
 bootFinished = true
 
 if ('requestIdleCallback' in window) {

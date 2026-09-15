@@ -3,6 +3,7 @@ package notify
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/1239t/vohive/internal/config"
@@ -15,14 +16,17 @@ import (
 type Manager struct {
 	pool     *device.Pool
 	channels []Channel // 所有已启用的通知渠道
+
+	subscribersMu sync.RWMutex
+	subscribers   map[chan NotificationContext]struct{}
 }
 
 type NotificationContext struct {
-	Event      string
-	Text       string
-	DeviceID   string
-	DeviceName string
-	Timestamp  time.Time
+	Event      string    `json:"event"`
+	Text       string    `json:"text"`
+	DeviceID   string    `json:"device_id"`
+	DeviceName string    `json:"device_name"`
+	Timestamp  time.Time `json:"timestamp"`
 }
 
 func (c NotificationContext) DeviceLabel() string {
@@ -47,7 +51,8 @@ type contextualChannel interface {
 // NewManager 根据配置创建通知管理器，初始化所有已启用的通知渠道
 func NewManager(cfg *config.Config, pool *device.Pool) (*Manager, error) {
 	m := &Manager{
-		pool: pool,
+		pool:        pool,
+		subscribers: make(map[chan NotificationContext]struct{}),
 	}
 
 	// 初始化所有通知渠道
@@ -56,6 +61,40 @@ func NewManager(cfg *config.Config, pool *device.Pool) (*Manager, error) {
 	}
 
 	return m, nil
+}
+
+// Subscribe returns a best-effort stream of notification events for local UI consumers.
+// A slow browser must never delay delivery to external notification channels.
+func (m *Manager) Subscribe() (<-chan NotificationContext, func()) {
+	ch := make(chan NotificationContext, 32)
+	if m == nil {
+		close(ch)
+		return ch, func() {}
+	}
+	m.subscribersMu.Lock()
+	m.subscribers[ch] = struct{}{}
+	m.subscribersMu.Unlock()
+
+	var once sync.Once
+	return ch, func() {
+		once.Do(func() {
+			m.subscribersMu.Lock()
+			delete(m.subscribers, ch)
+			m.subscribersMu.Unlock()
+		})
+	}
+}
+
+func (m *Manager) publish(ctx NotificationContext) {
+	m.subscribersMu.RLock()
+	defer m.subscribersMu.RUnlock()
+	for ch := range m.subscribers {
+		select {
+		case ch <- ctx:
+		default:
+			// Keep event producers non-blocking; the browser will reconnect if needed.
+		}
+	}
 }
 
 // initChannels 根据配置创建并启动所有通知渠道
@@ -256,10 +295,6 @@ func (m *Manager) NotifyIPRotated(deviceID, oldIP, newIP string, duration time.D
 
 // NotifyIncomingCall 实现 voice.CallNotifier 接口 — 来电通知
 func (m *Manager) NotifyIncomingCall(deviceID, caller, callee string) {
-	if len(m.channels) == 0 {
-		return
-	}
-
 	msg := fmt.Sprintf("来电通知\n设备    %s\n主叫    %s\n被叫    %s",
 		deviceID, caller, callee)
 
@@ -296,6 +331,7 @@ func (m *Manager) broadcastWithContext(ctx NotificationContext) {
 	if strings.TrimSpace(ctx.Event) == "" {
 		ctx.Event = "notification"
 	}
+	m.publish(ctx)
 
 	for _, ch := range m.channels {
 		ch := ch // capture variable

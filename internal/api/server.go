@@ -342,6 +342,7 @@ func (s *Server) newRouter() *gin.Engine {
 
 		// ===== 日志 =====
 		api.GET("/logs/stream", s.handleLogStream)   // SSE 实时日志流
+		api.GET("/notifications/stream", s.handleBrowserNotificationStream)
 		api.GET("/logs/history", s.handleLogHistory) // 获取历史日志
 	}
 	return r
