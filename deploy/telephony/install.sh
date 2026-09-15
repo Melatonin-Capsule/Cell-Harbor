@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run as root (for example: sudo $0)." >&2
+  exit 1
+fi
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+install -d -m 0755 /etc/systemd/system/asterisk.service.d /etc/systemd/system/cellharbor.service.d
+install -m 0644 "$root/systemd/asterisk-usb2.conf" /etc/systemd/system/asterisk.service.d/10-cellharbor-usb2.conf
+install -m 0644 "$root/systemd/cellharbor-usb3.conf" /etc/systemd/system/cellharbor.service.d/10-at-port-usb3.conf
+install -m 0755 "$root/ddns-go-update" /usr/local/sbin/ddns-go-update
+install -m 0644 "$root/systemd/ddns-go-update.service" /etc/systemd/system/ddns-go-update.service
+
+install -d -m 0750 /opt/ddns-go /opt/cellharbor/infrastructure
+if [ ! -e /opt/ddns-go/compose.yaml ]; then
+  install -m 0644 "$root/ddns-go/compose.yaml" /opt/ddns-go/compose.yaml
+fi
+if [ ! -e /opt/ddns-go/.ddns_go_config.yaml ]; then
+  install -m 0600 "$root/ddns-go/ddns-go-config.example.yaml" /opt/ddns-go/.ddns_go_config.yaml
+fi
+if [ ! -e /opt/cellharbor/infrastructure/acme.json ]; then
+  install -m 0600 "$root/acme/acme.example.json" /opt/cellharbor/infrastructure/acme.json
+fi
+
+systemctl daemon-reload
+echo "Installed safe templates and service policies. Edit the two runtime configuration files before starting ddns-go."

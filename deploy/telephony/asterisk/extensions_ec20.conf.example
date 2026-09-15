@@ -1,0 +1,15 @@
+[ec20-remote]
+; Authenticated PJSIP clients dial an E.164 or domestic numeric destination.
+exten => _+X.,1,NoOp(Cellular outbound ${EXTEN})
+ same => n,Dial(Quectel/ec20f/${EXTEN},90)
+ same => n,Hangup()
+exten => _X.,1,NoOp(Cellular outbound ${EXTEN})
+ same => n,Dial(Quectel/ec20f/${EXTEN},90)
+ same => n,Hangup()
+
+[ec20-inbound]
+; Replace 1001 with a locally managed PJSIP endpoint.
+exten => s,1,NoOp(Inbound cellular call from ${CALLERID(num)})
+ same => n,Answer()
+ same => n,Dial(PJSIP/1001,45)
+ same => n,Hangup()

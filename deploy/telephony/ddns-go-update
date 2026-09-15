@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+compose=/opt/ddns-go/compose.yaml
+config=/opt/ddns-go/.ddns_go_config.yaml
+test -s "$config"
+docker compose -f "$compose" pull
+if docker container inspect ddns-go >/dev/null 2>&1; then
+  docker stop ddns-go
+  docker rm ddns-go
+fi
+docker compose -f "$compose" up -d --remove-orphans

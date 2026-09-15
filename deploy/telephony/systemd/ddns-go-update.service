@@ -1,0 +1,8 @@
+[Unit]
+Description=Update ddns-go container image while preserving its configuration
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ddns-go-update

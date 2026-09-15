@@ -1,0 +1,9 @@
+services:
+  ddns-go:
+    image: jeessy/ddns-go:latest
+    container_name: ddns-go
+    network_mode: host
+    restart: always
+    volumes:
+      - /opt/ddns-go:/root
+    command: ["-l", ":9876", "-f", "300"]

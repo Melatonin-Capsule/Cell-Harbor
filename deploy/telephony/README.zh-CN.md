@@ -1,0 +1,47 @@
+# CellHarbor 电话与公网服务部署包
+
+此目录将 Asterisk、CellHarbor 证书（ACME）和 ddns-go 的部署所需文件集中管理。它**不**包含生产配置、证书私钥、SIP 密码、DDNS API Token、域名或 SIM 信息。
+
+## 目录
+
+- `asterisk/`：EC2x/EC25 的 Asterisk 示例配置；语音 AT 端口固定为 `/dev/ttyUSB2`。
+- `systemd/`：Asterisk 与 CellHarbor 的端口隔离，以及 ddns-go 更新服务。
+- `ddns-go/`：Docker Compose 和不含凭据的 ddns-go 配置模板。
+- `acme/`：CellHarbor ACME 配置模板。
+
+## 初次安装
+
+在已安装 CellHarbor、Asterisk、Docker Compose 的 Debian/Ubuntu 主机执行：
+
+```sh
+sudo ./deploy/telephony/install.sh
+```
+
+脚本只会安装 systemd drop-in、ddns-go 更新服务和缺失的模板；不会覆盖已有的 Asterisk、ddns-go 或 ACME 生产配置。安装后执行：
+
+```sh
+sudoedit /opt/ddns-go/.ddns_go_config.yaml
+sudoedit /opt/cellharbor/infrastructure/acme.json
+sudo systemctl daemon-reload
+sudo systemctl restart asterisk cellharbor
+docker compose -f /opt/ddns-go/compose.yaml up -d
+```
+
+在 Asterisk 启用 `quectel.conf.example` 与 `extensions_ec20.conf.example` 前，先将号码、分机和密码替换为自己的值；这些文件仅作为参考，安装脚本不会写入 `/etc/asterisk`，避免覆盖既有 PBX 配置。
+
+## 端口所有权
+
+| 服务 | 固定端口 | 用途 |
+| --- | --- | --- |
+| Asterisk / chan_quectel | `/dev/ttyUSB2` | 蜂窝语音 AT/URC |
+| CellHarbor | `/dev/ttyUSB3` | 设备管理 AT |
+
+systemd 使用 `DevicePolicy=closed` 强制隔离。若 modem 的 USB 枚举顺序与此不同，先修正 udev 规则或硬件端口映射，不能通过让两个服务共享同一 AT 端口来解决。
+
+## 更新 ddns-go
+
+```sh
+sudo systemctl start ddns-go-update.service
+```
+
+该操作拉取 `jeessy/ddns-go:latest`，并保留 `/opt/ddns-go/.ddns_go_config.yaml` 中的本机凭据。

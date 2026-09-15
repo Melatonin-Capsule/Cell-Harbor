@@ -1,0 +1,16 @@
+# Copy to /opt/ddns-go/.ddns_go_config.yaml, then configure through
+# http://HOST:9876 or replace this file with a credential-free export.
+# Never commit the resulting production file: it contains DNS provider tokens.
+dnsconf: []
+ipv4:
+  enable: true
+  gettype: netinterface
+  netinterface: eth0
+  domains: []
+ipv6:
+  enable: false
+  gettype: netinterface
+  netinterface: eth0
+  domains: []
+notallowwanaccess: true
+lang: en

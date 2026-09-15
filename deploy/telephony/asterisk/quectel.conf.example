@@ -1,0 +1,23 @@
+[general]
+interval=15
+smsdb=/var/lib/asterisk/smsdb
+
+[defaults]
+context=ec20-inbound
+group=1
+autodeletesms=no
+disablesms=yes
+resetquectel=no
+callwaiting=disable
+initstate=start
+dtmf=relax
+
+; Asterisk exclusively owns the cellular voice/AT interface.
+[ec20f]
+data=/dev/ttyUSB2
+quec_uac=1
+alsadev=hw:CARD=Android,DEV=0
+context=ec20-inbound
+disablesms=yes
+resetquectel=no
+callwaiting=disable
