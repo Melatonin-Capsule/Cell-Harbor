@@ -8,6 +8,7 @@ import ErrorBoundary from '../components/ErrorBoundary.vue'
 import SwitchDark from '../components/SwitchDark.vue'
 import DeskPhoneIcon from '../components/DeskPhoneIcon.vue'
 import { debugCollector } from '../debug/collector'
+import { t } from '../i18n'
 import {
   Mail24Regular,
   Settings24Regular,
@@ -37,22 +38,22 @@ const drawerOpen = ref(false)
 const debugOpen = ref(false)
 const DebugPanel = defineAsyncComponent(() => import('../components/DebugPanel.vue'))
 
-const menuItems = [
-  { index: '/', label: '仪表盘', icon: Board24Regular },
-  { index: '/devices', label: '设备管理', icon: Phone24Regular },
-  { index: '/phone', label: '浏览器电话', icon: DeskPhoneIcon },
-  { index: '/asterisk', label: 'Asterisk 用户', icon: Person24Regular },
-  { index: '/proxy', label: '代理管理', icon: Globe24Regular },
-  { index: '/sms', label: '短信中心', icon: Mail24Regular },
-  { index: '/logs', label: '实时日志', icon: DocumentText24Regular },
-  { index: '/settings', label: '系统设置', icon: Settings24Regular }
-]
+const menuItems = computed(() => [
+  { index: '/', label: t('dashboard'), icon: Board24Regular },
+  { index: '/devices', label: t('devices'), icon: Phone24Regular },
+  { index: '/phone', label: t('browserPhone'), icon: DeskPhoneIcon },
+  { index: '/asterisk', label: t('asterisk'), icon: Person24Regular },
+  { index: '/proxy', label: t('proxy'), icon: Globe24Regular },
+  { index: '/sms', label: t('sms'), icon: Mail24Regular },
+  { index: '/logs', label: t('logs'), icon: DocumentText24Regular },
+  { index: '/settings', label: t('settings'), icon: Settings24Regular }
+])
 
 async function handleLogout() {
   const { ElMessageBox } = await import('element-plus')
-  const confirmed = await ElMessageBox.confirm('确认退出登录？', '提示', {
-    confirmButtonText: '退出',
-    cancelButtonText: '取消',
+  const confirmed = await ElMessageBox.confirm(t('logoutConfirm'), t('prompt'), {
+    confirmButtonText: t('logout'),
+    cancelButtonText: t('cancel'),
     type: 'warning'
   })
     .then(() => true)
@@ -234,10 +235,10 @@ const activePath = computed(() => route.path)
       <el-main class="p-4 sm:p-6 overflow-auto bg-gray-50/50 dark:bg-transparent">
         <div class="main-inner mx-auto w-full">
           <router-view v-slot="{ Component, route: r }">
-            <ErrorBoundary v-if="Component" title="页面渲染失败">
+            <ErrorBoundary v-if="Component" :title="t('pageError')">
               <component :is="Component" :key="r.fullPath" />
             </ErrorBoundary>
-            <LoadingScreen v-else title="正在加载页面…" subtitle="正在准备页面组件与资源" />
+            <LoadingScreen v-else :title="t('pageLoading')" :subtitle="t('pageLoadingSubtitle')" />
           </router-view>
         </div>
       </el-main>

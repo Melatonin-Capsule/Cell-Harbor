@@ -6,6 +6,7 @@ import { useSettingsStore } from '../stores/settings'
 import PageHeader from '../components/PageHeader.vue'
 import FieldRow from '../components/FieldRow.vue'
 import SettingsNetworkCertificates from '../components/SettingsNetworkCertificates.vue'
+import { useLocale, type Locale } from '../i18n'
 import { 
   Key24Regular, 
   Save24Regular,
@@ -20,6 +21,17 @@ const settingsStore = useSettingsStore()
 const { systemInfo, loadingNotifications, savingNotifications, testingWebhook, testingBark, testingEmail, changingPassword, passwordForm, telegramForm, feishuForm, qqForm, webhookSettings, barkSettings, emailForm, pushplusForm } = storeToRefs(settingsStore)
 const activeNotifyTab = ref('telegram')
 const activeSettingsTab = ref('general')
+const { locale, setLocale, t } = useLocale()
+const languageOptions: { value: Locale; label: string }[] = [
+  { value: 'zh-CN', label: '简体中文' },
+  { value: 'en', label: 'English' },
+  { value: 'ja', label: '日本語' }
+]
+
+function changeLanguage(value: Locale) {
+  setLocale(value)
+  ElMessage.success(t('languageSaved'))
+}
 
 
 
@@ -330,11 +342,26 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="max-w-5xl mx-auto">
-    <PageHeader title="系统设置" subtitle="管理网关参数与运行信息" />
+    <PageHeader :title="t('settings')" :subtitle="t('settingsSubtitle')" />
 
     <el-tabs v-model="activeSettingsTab" class="settings-main-tabs">
-      <el-tab-pane label="常规" name="general">
+      <el-tab-pane :label="t('general')" name="general">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div class="ui-card p-8 relative overflow-hidden group">
+         <div class="absolute top-0 right-0 w-40 h-40 bg-cyan-500/5 rounded-bl-full -mr-10 -mt-10"></div>
+         <div class="flex items-center gap-3 mb-6 relative z-10">
+            <div class="w-12 h-12 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+               <el-icon size="24"><DocumentText24Regular /></el-icon>
+            </div>
+            <div>
+               <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">{{ t('language') }}</h3>
+               <p class="text-xs text-gray-500">{{ t('languageDescription') }}</p>
+            </div>
+         </div>
+         <el-select :model-value="locale" class="w-full" size="large" @change="changeLanguage">
+           <el-option v-for="option in languageOptions" :key="option.value" :label="option.label" :value="option.value" />
+         </el-select>
+      </div>
       <!-- Security Card -->
       <div class="ui-card p-8 relative overflow-hidden group">
          <div class="absolute top-0 right-0 w-40 h-40 bg-indigo-500/5 rounded-bl-full -mr-10 -mt-10 transition-transform group-hover:scale-110"></div>
@@ -344,29 +371,29 @@ onBeforeUnmount(() => {
                <el-icon size="24"><Key24Regular /></el-icon>
             </div>
             <div>
-               <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">安全</h3>
-               <p class="text-xs text-gray-500">更新访问凭证</p>
+               <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">{{ t('security') }}</h3>
+               <p class="text-xs text-gray-500">{{ t('securityDescription') }}</p>
             </div>
          </div>
 
          <div class="space-y-4 relative z-10">
              <div class="space-y-1">
-                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">当前密码</label>
+                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ t('currentPassword') }}</label>
                 <el-input v-model="passwordForm.old_password" type="password" show-password placeholder="••••••••" size="large" />
              </div>
              <div class="space-y-1">
-                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">新密码</label>
+                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ t('newPassword') }}</label>
                 <el-input v-model="passwordForm.new_password" type="password" show-password placeholder="••••••••" size="large" />
              </div>
              <div class="space-y-1">
-                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">确认新密码</label>
+                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ t('confirmPassword') }}</label>
                 <el-input v-model="passwordForm.confirm_password" type="password" show-password placeholder="••••••••" size="large" />
              </div>
              
              <div class="pt-4">
                  <el-button type="primary" :loading="changingPassword" @click="changePassword" size="large" class="w-full !border-0">
                    <el-icon><Save24Regular /></el-icon>
-                   更新凭证
+                   {{ t('updateCredentials') }}
                  </el-button>
              </div>
          </div>
@@ -381,17 +408,17 @@ onBeforeUnmount(() => {
                <el-icon size="24"><Server24Regular /></el-icon>
             </div>
             <div>
-               <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">系统信息</h3>
-               <p class="text-xs text-gray-500">运行环境</p>
+               <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">{{ t('systemInfo') }}</h3>
+               <p class="text-xs text-gray-500">{{ t('runtime') }}</p>
             </div>
          </div>
 
          <div class="space-y-4 text-sm relative z-10">
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-              <FieldRow label="版本" :value="systemInfo.version" monospace>
+              <FieldRow :label="t('version')" :value="systemInfo.version" monospace>
                 <div class="flex items-center justify-end gap-3">
                   <el-button size="small" type="primary" class="!border-0" :loading="checkingUpdate" @click.stop="doCheckUpdate">
-                    检查更新
+                    {{ t('checkUpdate') }}
                   </el-button>
                   <span>{{ systemInfo.version || 'Unknown' }}</span>
                 </div>
@@ -410,15 +437,15 @@ onBeforeUnmount(() => {
                </el-button>
             </div>
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-              <FieldRow label="构建时间" :value="systemInfo.build_time" monospace />
+              <FieldRow :label="t('buildTime')" :value="systemInfo.build_time" monospace />
             </div>
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-              <FieldRow label="配置路径" :value="systemInfo.config" monospace copyable />
+              <FieldRow :label="t('configPath')" :value="systemInfo.config" monospace copyable />
             </div>
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-              <FieldRow label="浏览器提醒" :value="browserNotificationState === 'granted' ? '已启用' : browserNotificationState === 'denied' ? '已阻止' : '未启用'">
+              <FieldRow :label="t('browserNotifications')" :value="browserNotificationState === 'granted' ? t('enabled') : browserNotificationState === 'denied' ? 'Blocked' : '--'">
                 <el-button size="small" type="primary" class="!border-0" :disabled="browserNotificationState === 'granted' || browserNotificationState === 'unsupported'" @click="enableBrowserNotifications">
-                  {{ browserNotificationState === 'granted' ? '已启用' : '启用提醒' }}
+                  {{ browserNotificationState === 'granted' ? t('enabled') : t('enableNotifications') }}
                 </el-button>
               </FieldRow>
             </div>
@@ -430,8 +457,8 @@ onBeforeUnmount(() => {
                       <el-icon size="18"><DocumentText24Regular /></el-icon>
                     </div>
                     <div>
-                      <div class="text-sm font-bold text-gray-800 dark:text-gray-100">API 文档</div>
-                      <div class="text-xs text-gray-500">打开后端直出的 OpenAPI 页面</div>
+                      <div class="text-sm font-bold text-gray-800 dark:text-gray-100">{{ t('apiDocs') }}</div>
+                      <div class="text-xs text-gray-500">{{ t('apiDocsDescription') }}</div>
                     </div>
                   </div>
 
@@ -443,7 +470,7 @@ onBeforeUnmount(() => {
                   @click="openAPIDocs"
                 >
                   <el-icon><DocumentText24Regular /></el-icon>
-                  打开 API 文档
+                  {{ t('openApiDocs') }}
                 </el-button>
               </div>
             </div>
