@@ -6,6 +6,14 @@
 
 CellHarbor provides a web console for Qualcomm-based LTE and 5G modems, including Quectel EC20, EC21, EC25, EG25, and EM20 series devices.
 
+### Latest release: v0.0.8
+
+- Restores a modem to its persisted AT port after a USB re-enumeration, so a reset no longer sends CellHarbor to Asterisk's voice port.
+- Locks modem-port ownership: **Asterisk uses `/dev/ttyUSB2`** for cellular voice, while **CellHarbor uses `/dev/ttyUSB3`** for device management. The Device page shows the fixed port and no longer permits selecting it.
+- Adds a reusable [telephony deployment bundle](deploy/telephony/README.zh-CN.md) for Asterisk, ACME and ddns-go. It includes safe templates, systemd port isolation and a ddns-go update service; it deliberately excludes production credentials and certificates.
+
+The recovery improvement prevents a modem reset from leaving device management unable to start. A modem hardware/firmware reset can still interrupt an active call and should be investigated separately if it recurs.
+
 ### Pages and functions
 
 | Page | What it does |
@@ -23,7 +31,7 @@ CellHarbor provides a web console for Qualcomm-based LTE and 5G modems, includin
 ### Asterisk setup
 
 1. Install and start Asterisk on the CellHarbor host. CellHarbor must be able to write its managed Asterisk configuration directory and restart Asterisk when configuration is applied.
-2. In **Asterisk**, select a compatible modem/AT control port for outbound cellular calling, then create a dedicated SIP user with a strong password.
+2. Asterisk's cellular voice AT port is fixed to `/dev/ttyUSB2`; CellHarbor management is fixed to `/dev/ttyUSB3`. Do not share or change these ports in the UI. Then create a dedicated SIP user with a strong password.
 3. For Groundwire or another softphone, leave **Browser WebRTC** disabled for that extension. Configure the same SIP username, password, server hostname, and transport in the client.
 4. Save the user and choose **Apply configuration**. The Asterisk page must show that its managed include is ready and that no pending configuration remains.
 5. Refresh the page after the phone registers. The real-time registration state should show registered before placing a test call.
@@ -61,6 +69,14 @@ Go/Gin/GORM backend, Vue 3/Vite frontend, SQLite database, and GitHub Actions re
 
 CellHarbor は Quectel EC20、EC21、EC25、EG25、EM20 など、Qualcomm ベースの LTE/5G モデム向け Web 管理画面を提供します。
 
+### 最新リリース: v0.0.8
+
+- USB 再認識後に保存済みの AT ポートを復元し、モデムのリセット後に CellHarbor が Asterisk の音声ポートを使用しないようにしました。
+- ポートの所有権を固定しました。**Asterisk は携帯音声用に `/dev/ttyUSB2`**、**CellHarbor は端末管理用に `/dev/ttyUSB3`** を使用します。デバイス画面では固定ポートを表示し、選択変更はできません。
+- Asterisk、ACME、ddns-go 用の再利用可能な[電話サービス配置パッケージ](deploy/telephony/README.zh-CN.md)を追加しました。安全なテンプレート、systemd のポート分離、ddns-go 更新サービスを含み、実運用の認証情報や証明書は含みません。
+
+この改善により、モデムのリセット後に端末管理が起動できない状態を防ぎます。リセット自体は進行中の通話を切断するため、再発する場合はハードウェアまたはファームウェアを別途調査してください。
+
 ### 画面と機能
 
 | 画面 | 機能 |
@@ -78,7 +94,7 @@ CellHarbor は Quectel EC20、EC21、EC25、EG25、EM20 など、Qualcomm ベー
 ### Asterisk の設定
 
 1. CellHarbor ホストに Asterisk をインストールして起動します。CellHarbor が管理対象の Asterisk 設定ディレクトリへ書き込み、設定適用時に Asterisk を再起動できる必要があります。
-2. **Asterisk** 画面で携帯回線発信に使う対応モデム/AT 制御ポートを選び、強力なパスワードで専用 SIP ユーザーを作成します。
+2. 携帯音声用 Asterisk AT ポートは `/dev/ttyUSB2`、CellHarbor 管理用ポートは `/dev/ttyUSB3` に固定されています。UI で共有・変更せず、強力なパスワードで専用 SIP ユーザーを作成します。
 3. Groundwire などのソフトフォン用内線では **ブラウザ WebRTC** を無効にします。クライアントには SIP ユーザー名、パスワード、サーバーホスト名、トランスポートを設定します。
 4. 保存後に **設定を適用** します。管理対象 include が準備済みで、保留中の設定がないことを Asterisk 画面で確認します。
 5. 端末登録後に画面を更新し、リアルタイム登録状態が「登録済み」になってからテスト通話します。
