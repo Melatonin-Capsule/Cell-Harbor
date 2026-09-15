@@ -91,6 +91,28 @@ func TestDeleteSMSByIMSIAndPeerDeletesThreadAndContact(t *testing.T) {
 	}
 }
 
+func TestDeleteSMSByIMSIAndPeerDeletesOrphanedContact(t *testing.T) {
+	initSMSDeleteTestDB(t)
+
+	if err := DB.Create(&SMSContact{IMSI: "imsi-orphan", ICCID: "iccid-orphan", Peer: "+20087"}).Error; err != nil {
+		t.Fatalf("Create(contact) error=%v", err)
+	}
+	deleted, err := DeleteSMSByIMSIAndPeer("imsi-orphan", "+20087")
+	if err != nil {
+		t.Fatalf("DeleteSMSByIMSIAndPeer() error=%v", err)
+	}
+	if deleted != 0 {
+		t.Fatalf("deleted=%d want=0", deleted)
+	}
+	var contactCount int64
+	if err := DB.Model(&SMSContact{}).Where("imsi = ? AND peer = ?", "imsi-orphan", "+20087").Count(&contactCount).Error; err != nil {
+		t.Fatalf("Count(contact) error=%v", err)
+	}
+	if contactCount != 0 {
+		t.Fatalf("contactCount=%d want=0", contactCount)
+	}
+}
+
 func TestDeleteSMSNotFound(t *testing.T) {
 	initSMSDeleteTestDB(t)
 

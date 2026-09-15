@@ -14,6 +14,7 @@ export type SmsThreadVM = {
   peer: string
   deviceId?: string
   lastTs: number
+  unreadCount?: number
   lastSmsId: number
   lastMessage: string
   lastDeviceName?: string

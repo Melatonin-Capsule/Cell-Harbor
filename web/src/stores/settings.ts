@@ -149,7 +149,7 @@ function sanitizeWebhookHeaders(headers: Record<string, string> | undefined): Re
 const DEFAULT_BARK_SETTINGS: BarkSettings = {
   enabled: false,
   urls: [],
-  group: 'vohive',
+  group: 'cellharbor',
   icon: '',
   level: 'active'
 }
@@ -232,7 +232,7 @@ export const useSettingsStore = defineStore('settings', () => {
       barkSettings.value = {
         enabled: !!bark.enabled,
         urls: Array.isArray(bark.urls) ? bark.urls : [],
-        group: bark.group || 'vohive',
+        group: bark.group || 'cellharbor',
         icon: bark.icon || '',
         level: bark.level || 'active'
       }

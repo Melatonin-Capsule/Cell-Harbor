@@ -1,15 +1,26 @@
 package db
 
 import (
-	"fmt"
+	"path/filepath"
 	"testing"
 )
 
 func TestCheckSchema(t *testing.T) {
-	Init("/root/.gemini/antigravity/vohive.db")
-	var m []map[string]interface{}
-	DB.Raw("PRAGMA table_info(managed_devices)").Scan(&m)
-	for _, row := range m {
-		fmt.Println(row["name"])
+	if err := Init(filepath.Join(t.TempDir(), "schema.db")); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	sqlDB, err := DB.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = sqlDB.Close()
+		DB = nil
+	})
+	if !DB.Migrator().HasTable(&Device{}) {
+		t.Fatal("device table missing after initialization")
+	}
+	if !DB.Migrator().HasColumn(&Device{}, "imei") {
+		t.Fatal("device IMEI column missing after initialization")
 	}
 }

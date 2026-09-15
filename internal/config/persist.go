@@ -8,6 +8,61 @@ import (
 	yaml "go.yaml.in/yaml/v3"
 )
 
+// UpdateServerPortInFile persists the panel listener port. The running HTTP
+// server deliberately keeps its current listener until the service is
+// restarted, so an in-flight configuration request is never disconnected.
+func UpdateServerPortInFile(path, port string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("读取配置文件失败: %w", err)
+	}
+	root := make(map[string]any)
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return fmt.Errorf("解析配置文件失败: %w", err)
+	}
+	server, _ := root["server"].(map[string]any)
+	if server == nil {
+		server = make(map[string]any)
+	}
+	server["port"] = port
+	root["server"] = server
+	out, err := yaml.Marshal(root)
+	if err != nil {
+		return fmt.Errorf("序列化配置文件失败: %w", err)
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, out, 0o600); err != nil {
+		return fmt.Errorf("写入临时配置文件失败: %w", err)
+	}
+	return os.Rename(tmp, path)
+}
+
+func UpdateServerSSLEnabledInFile(path string, enabled bool) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("读取配置文件失败: %w", err)
+	}
+	root := make(map[string]any)
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return fmt.Errorf("解析配置文件失败: %w", err)
+	}
+	server, _ := root["server"].(map[string]any)
+	if server == nil {
+		server = make(map[string]any)
+	}
+	server["ssl_enabled"] = enabled
+	root["server"] = server
+	out, err := yaml.Marshal(root)
+	if err != nil {
+		return fmt.Errorf("序列化配置文件失败: %w", err)
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, out, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
 func UpdateNotificationInFile(path string, telegram TelegramConfig, feishu FeishuConfig, qq QQConfig, webhook WebhookConfig, bark BarkConfig, email EmailConfig, pushplus PushplusConfig) error {
 	data, err := os.ReadFile(path)
 	if err != nil {

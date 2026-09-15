@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSettingsStore } from '../stores/settings'
 import PageHeader from '../components/PageHeader.vue'
 import FieldRow from '../components/FieldRow.vue'
+import SettingsNetworkCertificates from '../components/SettingsNetworkCertificates.vue'
 import { 
   Key24Regular, 
   Save24Regular,
@@ -18,6 +19,7 @@ import {
 const settingsStore = useSettingsStore()
 const { systemInfo, loadingNotifications, savingNotifications, testingWebhook, testingBark, testingEmail, changingPassword, passwordForm, telegramForm, feishuForm, qqForm, webhookSettings, barkSettings, emailForm, pushplusForm } = storeToRefs(settingsStore)
 const activeNotifyTab = ref('telegram')
+const activeSettingsTab = ref('general')
 
 
 
@@ -275,7 +277,7 @@ async function doApplyUpdate() {
 
   if (updateInfo.value.is_docker) {
     ElMessageBox.alert(
-      '检测到当前系统运行在 Docker 环境下。<br><br>不建议在 Docker 容器内直接执行文件热替换。请直接通过拉取最新镜像（如 <code>docker pull iniwex5/vohive:latest</code>）并重启容器来完成升级！',
+      '检测到当前系统运行在 Docker 环境下。请使用 CellHarbor 的发布镜像或发布包完成更新后再重启容器。',
       '环境警告',
       { dangerouslyUseHTMLString: true, type: 'warning' }
     )
@@ -317,6 +319,8 @@ onBeforeUnmount(() => {
   <div class="max-w-5xl mx-auto">
     <PageHeader title="系统设置" subtitle="管理网关参数与运行信息" />
 
+    <el-tabs v-model="activeSettingsTab" class="settings-main-tabs">
+      <el-tab-pane label="常规" name="general">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <!-- Security Card -->
       <div class="ui-card p-8 relative overflow-hidden group">
@@ -397,9 +401,6 @@ onBeforeUnmount(() => {
             </div>
             <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
               <FieldRow label="配置路径" :value="systemInfo.config" monospace copyable />
-            </div>
-            <div class="p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-              <FieldRow label="交流群" value="https://t.me/vohive" monospace copyable />
             </div>
             <div class="ui-panel-muted px-4 py-4">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -609,7 +610,7 @@ onBeforeUnmount(() => {
 
                   <div class="space-y-1">
                     <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">分组 (Group)</label>
-                    <el-input v-model="barkSettings.group" :disabled="!barkSettings.enabled" placeholder="例如 vohive" />
+                    <el-input v-model="barkSettings.group" :disabled="!barkSettings.enabled" placeholder="例如 cellharbor" />
                     <div class="text-[10px] text-gray-400 mt-1">iOS 设备上的通知分组。</div>
                   </div>
 
@@ -835,6 +836,10 @@ onBeforeUnmount(() => {
          </div>
       </div>
     </div>
+      </el-tab-pane>
+      <el-tab-pane label="网络" name="network" lazy><SettingsNetworkCertificates view="network" /></el-tab-pane>
+      <el-tab-pane label="Certificates" name="certificates" lazy><SettingsNetworkCertificates view="certificates" /></el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 

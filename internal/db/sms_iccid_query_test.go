@@ -182,3 +182,26 @@ func TestDeleteSMSByICCIDAndPeer(t *testing.T) {
 		t.Fatalf("SMS 行未删除")
 	}
 }
+
+func TestDeleteSMSByICCIDAndPeerDeletesOrphanedContact(t *testing.T) {
+	openTestDB(t)
+	now := time.Now()
+	if err := DB.Exec(`INSERT INTO sms_contacts (iccid, imsi, peer, last_sms_id, last_timestamp, last_content, last_type, unread_count)
+		VALUES (?,?,?,?,?,?,?,?)`, "ICC_ORPHAN", "IMSI_ORPHAN", "+501", 0, now, "stale", 1, 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	deleted, err := DeleteSMSByICCIDAndPeer("ICC_ORPHAN", "+501")
+	if err != nil {
+		t.Fatalf("删除错: %v", err)
+	}
+	if deleted != 0 {
+		t.Fatalf("删除行数错: %d", deleted)
+	}
+	var count int64
+	if err := DB.Model(&SMSContact{}).Where("iccid = ? AND peer = ?", "ICC_ORPHAN", "+501").Count(&count).Error; err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("孤立联系人未删除")
+	}
+}

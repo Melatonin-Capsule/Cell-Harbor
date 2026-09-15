@@ -114,7 +114,10 @@ func Init(dbPath string) error {
 	if dsn == "" {
 		dsn = dbPath
 	}
-	driverName := strings.TrimSpace(os.Getenv("VOHIVE_SQLITE_DRIVER"))
+	driverName := strings.TrimSpace(os.Getenv("CELLHARBOR_SQLITE_DRIVER"))
+	if driverName == "" {
+		driverName = strings.TrimSpace(os.Getenv("VOHIVE_SQLITE_DRIVER"))
+	}
 	if driverName == "" {
 		driverName = "modernc"
 	}
@@ -710,8 +713,14 @@ func HasDuplicateReceivedSMS(imsi, localPhone, sender, recipient, content string
 // SaveSMSWithLocalPhone 保存短信记录并显式写入本机号码。
 // localPhone 为空时会按方向自动推导，并在必要时回退到订阅手机号。
 func SaveSMSWithLocalPhone(imsi, localPhone, sender, recipient, content string, smsType, status int, timestamp time.Time) error {
+	_, err := SaveSMSWithLocalPhoneID(imsi, localPhone, sender, recipient, content, smsType, status, timestamp)
+	return err
+}
+
+// SaveSMSWithLocalPhoneID returns the canonical history ID for client synchronization.
+func SaveSMSWithLocalPhoneID(imsi, localPhone, sender, recipient, content string, smsType, status int, timestamp time.Time) (uint, error) {
 	if DB == nil {
-		return nil
+		return 0, nil
 	}
 	imsi = strings.TrimSpace(imsi)
 	sender = strings.TrimSpace(sender)
@@ -733,7 +742,7 @@ func SaveSMSWithLocalPhone(imsi, localPhone, sender, recipient, content string, 
 		Status:     status,
 		Timestamp:  timestamp.Truncate(time.Second),
 	}
-	return DB.Transaction(func(tx *gorm.DB) error {
+	err := DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&sms).Error; err != nil {
 			return err
 		}
@@ -742,6 +751,7 @@ func SaveSMSWithLocalPhone(imsi, localPhone, sender, recipient, content string, 
 		}
 		return upsertSMSContactFromSMS(tx, &sms)
 	})
+	return sms.ID, err
 }
 
 func normalizeSMSPeer(smsType int, sender, recipient string) string {
@@ -1242,10 +1252,17 @@ func DeleteSMSByIMSIAndPeer(imsi, peer string) (int64, error) {
 			return res.Error
 		}
 		deleted = res.RowsAffected
-		if deleted == 0 {
+		contacts := tx.Where("imsi = ? AND peer = ?", imsi, peer).Delete(&SMSContact{})
+		if contacts.Error != nil {
+			return contacts.Error
+		}
+		// A contact can outlive its messages after an import, a prior partial
+		// delete, or an interrupted sync. Treat that orphaned contact as a
+		// deletable empty thread instead of returning a false "not found".
+		if deleted == 0 && contacts.RowsAffected == 0 {
 			return ErrSMSNotFound
 		}
-		return tx.Where("imsi = ? AND peer = ?", imsi, peer).Delete(&SMSContact{}).Error
+		return nil
 	})
 	return deleted, err
 }
@@ -1268,10 +1285,14 @@ func DeleteSMSByICCIDAndPeer(iccid, peer string) (int64, error) {
 			return res.Error
 		}
 		deleted = res.RowsAffected
-		if deleted == 0 {
+		contacts := tx.Where("iccid = ? AND peer = ?", iccid, peer).Delete(&SMSContact{})
+		if contacts.Error != nil {
+			return contacts.Error
+		}
+		if deleted == 0 && contacts.RowsAffected == 0 {
 			return ErrSMSNotFound
 		}
-		return tx.Where("iccid = ? AND peer = ?", iccid, peer).Delete(&SMSContact{}).Error
+		return nil
 	})
 	return deleted, err
 }

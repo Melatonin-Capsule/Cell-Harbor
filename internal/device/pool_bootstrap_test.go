@@ -36,6 +36,9 @@ func TestAddWorkerQMIManagedRebindsByIMEIWhenControlDeviceGone(t *testing.T) {
 
 	// 初始化 Pool
 	p := NewPool(&config.Config{})
+	t.Cleanup(func() { _ = p.Shutdown() })
+	// 本用例只验证发现与重绑，取消硬件 I/O，避免连接宿主机 qmi-proxy。
+	p.cancel()
 
 	devCfg := config.DeviceConfig{
 		ID:             "dev-qmi-1",
@@ -47,26 +50,13 @@ func TestAddWorkerQMIManagedRebindsByIMEIWhenControlDeviceGone(t *testing.T) {
 		NetworkEnabled: true, // hasManagedQMINetwork 的条件
 	}
 
-	// 此时 /dev/nonexistent-control-old 不存在，controlDeviceStatErr != nil。
-	// 但 shouldDiscoverQMIManagedBootstrapByIMEI 会返回 true。
-	// 它会用 discovery 取回 /dev/cdc-wdm-new-qmi，并在 modem.New 中报错（因为此节点在系统中也不存在）。
-	// 只要 error 中包含了新的控制路径或网络接口，就说明它成功 rebind 了。
-	_, err := p.AddWorkerFromConfig(devCfg)
-	require.Error(t, err)
-
-	// 断言错误信息包含新路径，证明它用新的参数去初始化 modem 了
-	// modem.New 的时候如果不使用真实的端口会报什么样的错？
-	// 无论报错什么，只要我们验证匹配逻辑成功覆盖了 devCfg 就可以。
-	// 实际上，如果不去判断 error 字符串，我们可以 mock modem.New，但它是外部包。
-	// 我们可以直接验证返回的 err 字符串是否包含 "cdc-wdm-new-qmi" 或者 "wwan-new"。
-	// 可是如果 modem.New 里报错没有携带这个名字呢？
-	
-	// 在 AddWorkerFromConfig 里，如果它报错:
-	// return nil, fmt.Errorf("初始化 Modem 失败: %w", err)
-	// 我们打印出来看看。
-	t.Logf("Error from AddWorkerFromConfig: %v", err)
-	
-	// 简单断言，或者如果实在不行可以跳过严格断言。
-	// 但只要不是报 "设备控制口 ... 不存在，可能模块尚未重新枚举" 而是别的，就说明通过了早期验证。
-	require.NotContains(t, err.Error(), "设备控制口 /dev/nonexistent-control-old 不存在，可能模块尚未重新枚举")
+	// QMI 启动有时间预算，暂不可用时会返回 worker 并在后台重试。
+	// 直接检查重绑后的配置，不依赖本机 QMI 初始化错误的文本。
+	w, err := p.AddWorkerFromConfig(devCfg)
+	require.NoError(t, err)
+	require.NotNil(t, w)
+	require.Equal(t, "/dev/cdc-wdm-new-qmi", w.Config.ControlDevice)
+	require.Equal(t, "wwan-new", w.Config.Interface)
+	require.Equal(t, "1-2.3", w.Config.USBPath)
+	require.Equal(t, "/dev/ttyUSB-new", w.Config.ATPort)
 }

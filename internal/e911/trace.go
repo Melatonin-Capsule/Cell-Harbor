@@ -52,7 +52,7 @@ func traceEntitlementRequest(deviceID string, req *runtimee911.HTTPRequest) {
 	if req == nil {
 		return
 	}
-	raw := envFlag("VOHIVE_E911_TRACE_RAW")
+	raw := e911TraceRaw()
 	body := decodeEntitlementTraceBody(req.Body)
 	logger.RunDebug("E911 entitlement request",
 		"device", deviceID,
@@ -64,7 +64,7 @@ func traceEntitlementRequest(deviceID string, req *runtimee911.HTTPRequest) {
 }
 
 func traceEntitlementResponse(deviceID, url string, statusCode int, body []byte) {
-	raw := envFlag("VOHIVE_E911_TRACE_RAW")
+	raw := e911TraceRaw()
 	body = decodeEntitlementTraceBody(body)
 	logger.RunDebug("E911 entitlement response",
 		"device", deviceID,
@@ -84,6 +84,13 @@ func traceEntitlementError(deviceID, url string, err error) {
 		"device", deviceID,
 		"url", url,
 		"err", err)
+}
+
+func e911TraceRaw() bool {
+	if value := strings.TrimSpace(os.Getenv("CELLHARBOR_E911_TRACE_RAW")); value != "" {
+		return envFlag("CELLHARBOR_E911_TRACE_RAW")
+	}
+	return envFlag("VOHIVE_E911_TRACE_RAW")
 }
 
 func decodeEntitlementTraceBody(body []byte) []byte {

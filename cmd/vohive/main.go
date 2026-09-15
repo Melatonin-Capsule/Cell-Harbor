@@ -82,7 +82,7 @@ func main() {
 	// Parse flags
 	var configPath string
 	var backendOnly bool
-	flag.StringVar(&configPath, "c", "config/config.yaml", "config file path")
+	flag.StringVar(&configPath, "c", "config/cellharbor.yaml", "config file path")
 	flag.BoolVar(&backendOnly, "backend-only", false, "run as backend-only (disable embedded web UI)")
 	flag.Parse()
 
@@ -99,12 +99,12 @@ func main() {
 	})
 	// 将内置 slog 重定向到已就绪的系统日志框架
 	slog.SetDefault(slog.New(logger.NewSlogHandler(logger.ZapLogger())))
-	logger.Info("VoHive 模组管理器启动中...")
+	logger.Info("CellHarbor 模组管理器启动中...")
 
 	go func() {
 		disclaimer := `
 ======================================================================
-【VoHive 免责与使用声明】
+【CellHarbor 免责与使用声明】
 1. 本软件仅供个人技术测试与研究交流，严禁任何商业用途。
 2. 严禁将本软件用于任何非法或违规场景。
 3. 本软件涉及底层通信操作，因测试产生的硬件、资费或网络风险由用户自行承担。
@@ -131,9 +131,14 @@ func main() {
 	}
 
 	// 3. 初始化数据库
-	legacyDBPath := "data/ec20.db"
-	dbPath := "data/vohive.db"
-	if err := migrateLegacyServerDB(legacyDBPath, dbPath); err != nil {
+	// CellHarbor stores its database under its own name.  On the first start
+	// after an upgrade, preserve the existing VoHive database (and its WAL
+	// sidecars) by moving it into the new canonical location.
+	dbPath := "data/cellharbor.db"
+	if err := migrateLegacyServerDB("data/vohive.db", dbPath); err != nil {
+		log.Fatalf("迁移 VoHive 数据库失败: %v", err)
+	}
+	if err := migrateLegacyServerDB("data/ec20.db", dbPath); err != nil {
 		log.Fatalf("迁移旧数据库失败: %v", err)
 	}
 	if err := db.Init(dbPath); err != nil {

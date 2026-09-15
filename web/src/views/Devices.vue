@@ -94,6 +94,36 @@ const deviceAnalysisRange = ref<TrafficRange>('day')
 
 const addableDiscovered = computed(() => discovered.value.filter((item) => !item.configured))
 
+const selectedATPortOptions = computed(() => {
+  const config = editConfig.value
+  const detail = selectedDetail.value
+  const id = String(selectedId.value || '').trim()
+  const imei = String(config?.modem_imei || detail?.modem?.imei || '').trim()
+  const interfaces = new Set([config?.interface, detail?.interface, id].map(v => String(v || '').trim()).filter(Boolean))
+  const controls = new Set([config?.control_device, detail?.control_device].map(v => String(v || '').trim()).filter(Boolean))
+  const usbPaths = new Set([config?.usb_path, detail?.usb_path].map(v => String(v || '').trim()).filter(Boolean))
+  const ports = new Set<string>()
+
+  for (const device of discovered.value) {
+    const matches = device.configured_id === id ||
+      (imei !== '' && String(device.imei || '').trim() === imei) ||
+      interfaces.has(String(device.net_interface || '').trim()) ||
+      controls.has(String(device.control_path || '').trim()) ||
+      usbPaths.has(String(device.usb_path || '').trim())
+    if (!matches) continue
+    for (const port of [...(device.at_ports || []), device.at_port]) {
+      const normalized = String(port || '').trim()
+      if (normalized) ports.add(normalized)
+    }
+  }
+
+  for (const port of [config?.at_port, detail?.at_port]) {
+    const normalized = String(port || '').trim()
+    if (normalized) ports.add(normalized)
+  }
+  return [...ports].sort()
+})
+
 const addDialogOpen = ref(false)
 const addSelected = ref<DiscoveredDevice | null>(null)
 const addSaving = ref(false)
@@ -982,6 +1012,17 @@ async function refreshDiscoveredForAdd() {
   }
 }
 
+async function refreshDiscoveredForATPortSelection() {
+  try {
+    const result = await devicesStore.fetchDiscovered()
+    if (result.ok) {
+      discovered.value = Array.isArray(storeDiscovered.value) ? storeDiscovered.value : []
+    }
+  } catch {
+    // The current AT port remains selectable even if a transient scan fails.
+  }
+}
+
 function applyDiscoveredToAddConfig(d: DiscoveredDevice | null) {
   if (!d) return
   addConfig.value.interface = d.net_interface || ''
@@ -1090,6 +1131,9 @@ watch(
 watch(activeTab, (tab, prevTab) => {
   if (tab === 'overview' && prevTab !== 'overview') {
     refreshCurrentDeviceTrafficAnalysis()
+  }
+  if (tab === 'config' && prevTab !== 'config') {
+    void refreshDiscoveredForATPortSelection()
   }
 })
 
@@ -1313,6 +1357,7 @@ usePollingScheduler(async () => {
               <DeviceConfigTab
                 :edit-config="editConfig"
                 :device-status="selectedDetail"
+                :at-port-options="selectedATPortOptions"
                 :saving="saving"
                 :deleting="deleting"
                 @save="saveConfig"

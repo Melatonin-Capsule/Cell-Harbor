@@ -23,6 +23,7 @@ import (
 	"github.com/1239t/vohive/internal/db"
 	"github.com/1239t/vohive/internal/device"
 	"github.com/1239t/vohive/internal/global"
+	"github.com/1239t/vohive/internal/groundwire"
 	"github.com/1239t/vohive/internal/notify"
 	"github.com/1239t/vohive/internal/proxy/server"
 	proxytraffic "github.com/1239t/vohive/internal/proxy/traffic"
@@ -79,8 +80,10 @@ type Server struct {
 	notifyMgr   *notify.Manager
 	websheets   *vwebsheet.Broker
 
-	httpSrvMu sync.Mutex
-	httpSrv   *http.Server
+	httpSrvMu     sync.Mutex
+	httpSrv       *http.Server
+	groundwireTLS *http.Server
+	groundwire    *groundwire.Service
 
 	loginMu       sync.Mutex
 	loginAttempts map[string]loginAttempt
@@ -176,7 +179,9 @@ func (s *Server) allowLoginAttempt(ip string, now time.Time) bool {
 }
 
 func (s *Server) newRouter() *gin.Engine {
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipPaths: []string{"/api/groundwire/send", "/api/groundwire/fetch"}}), gin.Recovery())
+	s.registerGroundwirePublic(r)
 	r.Use(s.requestIDMiddleware())
 
 	r.GET("/ping", func(c *gin.Context) {
@@ -230,6 +235,8 @@ func (s *Server) newRouter() *gin.Engine {
 
 	// 以下接口需要鉴权
 	api.Use(s.authMiddleware())
+	s.registerAsteriskRoutes(api)
+	api.GET("/groundwire/setup", s.handleGroundwireSetup)
 	{
 		api.GET("/openapi.yaml", s.handleOpenAPIYAML)
 		api.GET("/openapi.json", s.handleOpenAPIJSON)
@@ -241,6 +248,7 @@ func (s *Server) newRouter() *gin.Engine {
 		api.GET("/traffic/analysis", s.handleTrafficAnalysis)       // 流量分析统计
 
 		// ===== 短信 =====
+		api.POST("/sms/read", s.handleMarkSMSRead)
 		api.POST("/sms/send", s.handleSendSMS)                    // 发送短信（自动选择 AT 或 VoWiFi）
 		api.GET("/sms/delivery/:message_id", s.handleSMSDelivery) // 查询发送投递状态
 		api.GET("/sms/contacts", s.handleGetSMSContacts)          // 获取短信联系人列表
@@ -255,9 +263,17 @@ func (s *Server) newRouter() *gin.Engine {
 		api.POST("/settings/notifications/bark/test", s.handleTestBarkNotification)
 		api.POST("/settings/notifications/email/test", s.handleTestEmailNotification)
 		api.POST("/settings/password", s.handleChangePassword) // 修改登录密码
-		api.GET("/system/info", s.handleSystemInfo)            // 获取系统运行与版本信息
-		api.GET("/system/update/check", s.handleCheckUpdate)   // 检查系统更新
-		api.POST("/system/update/apply", s.handleApplyUpdate)  // 应用系统更新
+		api.GET("/settings/panel", s.handleGetPanelSettings)
+		api.PUT("/settings/panel", s.handleUpdatePanelSettings)
+		api.GET("/system/info", s.handleSystemInfo)           // 获取系统运行与版本信息
+		api.GET("/system/update/check", s.handleCheckUpdate)  // 检查系统更新
+		api.POST("/system/update/apply", s.handleApplyUpdate) // 应用系统更新
+		api.GET("/infrastructure/status", s.handleInfrastructureStatus)
+		api.POST("/infrastructure/ddns/update", s.handleInfrastructureDDNSUpdate)
+		api.POST("/infrastructure/acme/configure", s.handleInfrastructureACMEConfigure)
+		api.POST("/infrastructure/acme/issue", s.handleInfrastructureACMEIssue)
+		api.POST("/infrastructure/acme/renew", s.handleInfrastructureACMERenew)
+		api.GET("/infrastructure/logs", s.handleInfrastructureLogs)
 
 		api.GET("/devices", s.handleDeviceMgmtList)                                            // 获取设备列表（管理页用）
 		api.POST("/devices", s.handleDeviceMgmtAddDevice)                                      // 添加新设备
@@ -332,6 +348,9 @@ func (s *Server) newRouter() *gin.Engine {
 }
 
 func (s *Server) Run() error {
+	if err := s.initGroundwire(); err != nil {
+		return err
+	}
 	r := s.newRouter()
 
 	srv := &http.Server{
@@ -346,7 +365,20 @@ func (s *Server) Run() error {
 	s.httpSrvMu.Lock()
 	s.httpSrv = srv
 	s.httpSrvMu.Unlock()
-	logger.Info("启动 API 服务器", "port", s.cfg.Port)
+	if err := s.startGroundwireTLS(r, srv); err != nil {
+		return err
+	}
+	defer func() {
+		if s.groundwireTLS != nil {
+			_ = s.groundwireTLS.Close()
+		}
+	}()
+	logger.Info("启动 API 服务器", "port", s.cfg.Port, "https", s.fullCfg.Server.SSLEnabled)
+	if s.fullCfg.Server.SSLEnabled {
+		cert := configuredTLSPath("CELLHARBOR_GROUNDWIRE_TLS_CERT", acmeTLSDir+"/fullchain.pem")
+		key := configuredTLSPath("CELLHARBOR_GROUNDWIRE_TLS_KEY", acmeTLSDir+"/key.pem")
+		return srv.ListenAndServeTLS(cert, key)
+	}
 	return srv.ListenAndServe()
 }
 
@@ -360,7 +392,11 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 	s.httpSrvMu.Lock()
 	srv := s.httpSrv
+	tlsSrv := s.groundwireTLS
 	s.httpSrvMu.Unlock()
+	if tlsSrv != nil {
+		_ = tlsSrv.Shutdown(ctx)
+	}
 	if srv == nil {
 		return nil
 	}
@@ -1839,6 +1875,29 @@ func (s *Server) handleDeleteSMSThread(c *gin.Context) {
 	peer := strings.TrimSpace(c.Query("peer"))
 	if peer == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 peer 参数"})
+		return
+	}
+
+	// The all-devices inbox is keyed by the contact's historical IMSI. Do not
+	// translate it to the SIM's current ICCID: old imported contacts can have
+	// no ICCID (or one from a previous card), which made their rows impossible
+	// to delete even though they were still visible in the list.
+	if strings.TrimSpace(deviceID) == "all" && strings.TrimSpace(imsi) != "" {
+		deleted, err := db.DeleteSMSByIMSIAndPeer(imsi, peer)
+		if err != nil {
+			if errors.Is(err, db.ErrSMSNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "短信会话不存在"})
+				return
+			}
+			c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "删除短信会话失败: " + err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "ok",
+			"deleted": deleted,
+			"imsi":    strings.TrimSpace(imsi),
+			"peer":    peer,
+		})
 		return
 	}
 

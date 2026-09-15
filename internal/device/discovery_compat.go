@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iniwex5/quectel-qmi-go/pkg/qmi"
 	qmicore "github.com/1239t/vohive/internal/qmi"
 	"github.com/1239t/vohive/pkg/logger"
+	"github.com/iniwex5/quectel-qmi-go/pkg/qmi"
 )
 
 // CompatibleModem 描述可接管的 modem（QMI + 非QMI）。
@@ -342,10 +342,16 @@ func atPortPriority(port string) int {
 	if err != nil {
 		return 900
 	}
-	// 经验值：2~5 更可能是可用 AT 口，其次高位口，再次低位口(0/1 常是诊断/NMEA)。
+	// EC20 上 ttyUSB2 通常会被 Asterisk 的语音通道占用；优先 ttyUSB3
+	// 避免 CellHarbor 与语音服务争抢同一串口而导致 AT 连续超时。
+	// 其它模组仍保留 2~5 优先于高位/低位诊断口的规律。
 	switch {
-	case n >= 2 && n <= 5:
-		return n - 2
+	case n == 3:
+		return 0
+	case n == 2:
+		return 1
+	case n >= 4 && n <= 5:
+		return n - 1
 	case n > 5:
 		return 20 + n
 	default:

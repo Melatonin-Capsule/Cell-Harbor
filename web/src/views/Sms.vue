@@ -6,7 +6,8 @@ import { Loading } from '@element-plus/icons-vue'
 import { useSMSStore } from '../stores/sms'
 import { usePollingScheduler } from '../composables/usePollingScheduler'
 import { toAppError } from '../services/http'
-import type { SmsThreadQueryParams } from '../services/sms'
+import { smsService, type SmsThreadQueryParams } from '../services/sms'
+import { infrastructureService, type GroundwireAccount } from '../services/infrastructure'
 import PageHeader from '../components/PageHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
@@ -23,6 +24,7 @@ type SmsThread = {
   peer: string
   deviceId?: string
   lastTs: number
+  unreadCount?: number
   lastSmsId: number
   lastMessage: string
   lastDeviceName?: string
@@ -43,6 +45,7 @@ const loading = ref(false)
 const threads = ref<SmsThread[]>([])
 const messagesLastOkAt = ref<number | null>(null)
 const messagesError = ref<{ message: string; status?: number; method?: string; url?: string } | null>(null)
+const groundwireAccounts = ref<GroundwireAccount[]>([])
 
 const selectedDevice = ref<string>(typeof route.query.device === 'string' ? route.query.device : 'all')
 const selectedThreadKey = ref<string>(typeof route.query.contact === 'string' ? route.query.contact : '')
@@ -70,27 +73,6 @@ function dateKey(ms: number) {
   const t = new Date(ms)
   if (!Number.isFinite(t.getTime())) return '未知日期'
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
-}
-
-function lastSeenKey(threadKey: string) {
-  return `sms_thread_last_seen:${selectedDevice.value}:${threadKey}`
-}
-
-function getLastSeen(threadKey: string) {
-  try {
-    const v = localStorage.getItem(lastSeenKey(threadKey))
-    return v ? Number(v) || 0 : 0
-  } catch {
-    return 0
-  }
-}
-
-function setLastSeen(threadKey: string, ts: number) {
-  try {
-    localStorage.setItem(lastSeenKey(threadKey), String(ts || Date.now()))
-  } catch {
-    // Ignore storage write failures in private/sandboxed modes.
-  }
 }
 
 const filteredThreads = computed(() => {
@@ -213,13 +195,23 @@ function buildSmsQuery(device: string, contact?: string) {
   }
 }
 
-function markThreadSeen(t: SmsThread | null) {
-  if (!t) return
-  setLastSeen(t.key, t.lastTs)
+const markingRead = new Set<number>()
+async function markThreadSeen(t: SmsThread | null) {
+  if (!t || document.hidden || selectedThreadKey.value !== t.key) return
+  const ids = threadMessages.value.filter(m => m.type === 1 && m.status === 0 && !markingRead.has(m.id)).map(m => m.id).slice(0, 200)
+  if (!ids.length) return
+  ids.forEach(id => markingRead.add(id))
+  try {
+    const result = await smsService.markRead(ids)
+    if (!result.ok) return
+    const selected = new Set(ids)
+    for (const m of threadMessages.value) if (selected.has(m.id)) m.status = 1
+    t.unreadCount = Math.max(0, (t.unreadCount || 0) - ids.length)
+  } finally { ids.forEach(id => markingRead.delete(id)) }
 }
 
 function isUnread(t: SmsThread) {
-  return t.lastTs > getLastSeen(t.key)
+  return (t.unreadCount || 0) > 0
 }
 
 function backToList() {
@@ -253,6 +245,7 @@ function isNearBottom(thresholdPx = 160) {
 }
 
 async function loadMoreHistory() {
+  const originalThreadKey = selectedThreadKey.value
   if (!canLoadMoreHistory.value) return
   if (loadingHistoryMore.value) return
   if (!selectedThread.value) return
@@ -277,10 +270,12 @@ async function loadMoreHistory() {
     }
     const result = await smsStore.fetchThread(params)
     if (!result.ok) throw new Error(result.error.message)
+    if (selectedThreadKey.value !== originalThreadKey) return
     const list = (result.data || []) as SMSMessage[]
     const merged = list.slice().sort((a, b) => parseTs(a.timestamp) - parseTs(b.timestamp) || a.id - b.id).concat(threadMessages.value)
     threadMessages.value = merged
     threadHasMore.value = list.length === params.limit
+    void markThreadSeen(selectedThread.value)
     await nextTick()
     requestAnimationFrame(() => {
       const w = getDetailWrap()
@@ -523,8 +518,12 @@ async function fetchMessagesAndThread(silent = false) {
 }
 
 async function refreshAll() {
-  await fetchDevices()
-  await fetchMessagesAndThread()
+  await Promise.all([fetchDevices(), fetchMessagesAndThread(), fetchGroundwireSetup()])
+}
+
+async function fetchGroundwireSetup() {
+  const result = await infrastructureService.groundwireSetup()
+  if (result.ok) groundwireAccounts.value = result.data.accounts || []
 }
 
 async function pollRefresh() {
@@ -567,7 +566,7 @@ onMounted(async () => {
     window.addEventListener('resize', syncSmsPageWidth, { passive: true })
   }
   const initialDevice = selectedDevice.value
-  const [, messagesOk] = await Promise.all([fetchDevices(), fetchMessages()])
+  const [, messagesOk] = await Promise.all([fetchDevices(), fetchMessages(), fetchGroundwireSetup()])
   if (!messagesOk && selectedDevice.value !== initialDevice) {
     await fetchMessages()
   }
@@ -730,6 +729,41 @@ async function confirmDeleteThread(thread: SmsThread) {
         </div>
       </template>
     </PageHeader>
+
+    <section class="mb-4 px-1 pb-1 space-y-4">
+      <h2 class="text-base font-bold">Groundwire 短信配置</h2>
+      <p class="text-sm text-gray-500">使用当前 Dashboard 登录会话读取配置，不需要单独认证。把下面文本框内容填写到 Groundwire → 账户 → 高级设置 → Web Services。</p>
+      <el-collapse v-if="groundwireAccounts.length" accordion>
+        <el-collapse-item v-for="account in groundwireAccounts" :key="account.username" :name="account.username">
+          <template #title>
+            <span class="font-semibold">短信账号 {{ account.username }}（设备 {{ account.device_id }}）</span>
+          </template>
+          <div class="px-1 pb-1">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="space-y-3"><h4 class="font-semibold">SMS Sender</h4>
+                <div><label class="block text-xs text-gray-500">URL</label><el-input :model-value="account.send_url" readonly /></div>
+                <div><label class="block text-xs text-gray-500">POST data</label><el-input type="textarea" :rows="4" :model-value="account.send_post" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Content Type</label><el-input :model-value="account.content_type" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Custom Headers</label><el-input model-value="" placeholder="留空" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Method</label><el-input model-value="POST" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Timeout</label><el-input model-value="30" readonly /></div>
+                <div class="pt-2 border-t border-gray-200 dark:border-gray-700"><div class="text-xs text-gray-500 mb-2">AUTHENTICATION</div><label class="block text-xs text-gray-500">Username</label><el-input model-value="" placeholder="留空" readonly /><label class="block text-xs text-gray-500 mt-2">Password</label><el-input model-value="" placeholder="留空" readonly /></div>
+              </div>
+              <div class="space-y-3"><h4 class="font-semibold">SMS Fetcher</h4>
+                <div><label class="block text-xs text-gray-500">URL</label><el-input :model-value="account.fetch_url" readonly /></div>
+                <div><label class="block text-xs text-gray-500">POST data</label><el-input type="textarea" :rows="4" :model-value="account.fetch_post" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Content Type</label><el-input :model-value="account.content_type" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Custom Headers</label><el-input model-value="" placeholder="留空" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Method</label><el-input model-value="POST" readonly /></div>
+                <div><label class="block text-xs text-gray-500">Timeout</label><el-input model-value="30" readonly /></div>
+                <div class="pt-2 border-t border-gray-200 dark:border-gray-700"><div class="text-xs text-gray-500 mb-2">AUTHENTICATION</div><label class="block text-xs text-gray-500">Username</label><el-input model-value="" placeholder="留空" readonly /><label class="block text-xs text-gray-500 mt-2">Password</label><el-input model-value="" placeholder="留空" readonly /></div>
+              </div>
+            </div>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
+      <p v-else class="text-sm text-gray-500">没有可用的 Groundwire 短信账号。</p>
+    </section>
 
     <ErrorState
       v-if="devicesError"

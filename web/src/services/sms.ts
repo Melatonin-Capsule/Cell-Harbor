@@ -39,6 +39,7 @@ function normalizeThread(contact: SMSContactDTO): SmsThreadVM {
     deviceId: contact.device_id,
     lastTs: parseTs(contact.last_timestamp),
     lastSmsId: contact.last_sms_id || 0,
+    unreadCount: contact.unread_count || 0,
     lastMessage: String(contact.last_content || '').slice(0, 80),
     lastDeviceName: contact.device_name,
     localPhone: contact.local_phone || '',
@@ -94,6 +95,9 @@ export const smsService = {
         partsTotal: Number(res.data?.parts_total || 0)
       }
     })
+  },
+  markRead(ids: number[]) {
+    return callService(async () => { await api.post('/sms/read', { ids }) })
   },
   deleteMessage(id: number) {
     return callService(async () => {

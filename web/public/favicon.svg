@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#6366f1"/>
-      <stop offset="100%" style="stop-color:#a855f7"/>
-    </linearGradient>
-  </defs>
-  <!-- 六边形蜂巢背景 -->
-  <path d="M16 2 L28 9 L28 23 L16 30 L4 23 L4 9 Z" fill="url(#grad)"/>
-  <!-- 字母 V -->
-  <path d="M10 10 L16 22 L22 10 L19 10 L16 17 L13 10 Z" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="h" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#0891b2"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>
+  <path fill="url(#h)" d="M32 3 57 16v19c0 13-10.8 22.8-25 27C17.8 57.8 7 48 7 35V16z"/>
+  <path fill="none" stroke="#e6fffb" stroke-linecap="round" stroke-width="5" d="M18 37h28M22 29v8M32 22v15M42 27v10"/>
+  <path fill="none" stroke="#99f6e4" stroke-linecap="round" stroke-width="3" d="M17 45c8-4 22-4 30 0"/>
 </svg>

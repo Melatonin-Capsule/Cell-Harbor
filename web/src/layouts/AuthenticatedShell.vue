@@ -6,6 +6,7 @@ import { Expand, Fold } from '@element-plus/icons-vue'
 import LoadingScreen from '../components/LoadingScreen.vue'
 import ErrorBoundary from '../components/ErrorBoundary.vue'
 import SwitchDark from '../components/SwitchDark.vue'
+import DeskPhoneIcon from '../components/DeskPhoneIcon.vue'
 import { debugCollector } from '../debug/collector'
 import {
   Mail24Regular,
@@ -13,6 +14,7 @@ import {
   SignOut24Regular,
   Board24Regular,
   Phone24Regular,
+  Person24Regular,
   Globe24Regular,
   DocumentText24Regular
 } from '@vicons/fluent'
@@ -38,6 +40,8 @@ const DebugPanel = defineAsyncComponent(() => import('../components/DebugPanel.v
 const menuItems = [
   { index: '/', label: '仪表盘', icon: Board24Regular },
   { index: '/devices', label: '设备管理', icon: Phone24Regular },
+  { index: '/phone', label: '浏览器电话', icon: DeskPhoneIcon },
+  { index: '/asterisk', label: 'Asterisk 用户', icon: Person24Regular },
   { index: '/proxy', label: '代理管理', icon: Globe24Regular },
   { index: '/sms', label: '短信中心', icon: Mail24Regular },
   { index: '/logs', label: '实时日志', icon: DocumentText24Regular },
@@ -130,9 +134,9 @@ const activePath = computed(() => route.path)
       class="h-full ui-glass transition-[width] duration-200 relative sidebar-shell"
     >
       <div class="h-14 px-4 flex items-center" :class="collapsed ? 'justify-center px-0' : ''">
-        <div class="sidebar-brand-icon">V</div>
+        <div class="sidebar-brand-icon"><img src="/favicon.svg" alt="CellHarbor" /></div>
         <div v-if="!collapsed" class="ml-3">
-          <div class="sidebar-brand-title">VoHive</div>
+          <div class="sidebar-brand-title">CellHarbor</div>
         </div>
       </div>
 
@@ -168,9 +172,9 @@ const activePath = computed(() => route.path)
     <el-drawer v-model="drawerOpen" direction="ltr" size="256px" :with-header="false" class="mobile-drawer">
       <div class="h-full bg-white/95 dark:bg-[#141418]/95 backdrop-blur-md relative sidebar-shell">
         <div class="h-16 px-4 flex items-center">
-          <div class="sidebar-brand-icon">V</div>
+          <div class="sidebar-brand-icon"><img src="/favicon.svg" alt="CellHarbor" /></div>
           <div class="ml-3">
-            <div class="sidebar-brand-title">VoHive</div>
+            <div class="sidebar-brand-title">CellHarbor</div>
           </div>
         </div>
 
@@ -288,6 +292,8 @@ const activePath = computed(() => route.path)
   font-weight: 700;
   box-shadow: 0 6px 14px rgba(6, 182, 212, 0.18);
 }
+
+.sidebar-brand-icon img { width: 100%; height: 100%; }
 
 .sidebar-menu-label {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

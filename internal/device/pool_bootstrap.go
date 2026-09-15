@@ -702,6 +702,11 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 			case <-ticker.C:
 				switch worker.smsMode {
 				case smsModeAT:
+					// +CMTI 是即时通知；服务重启或串口短暂中断时可能错过。
+					// 定期补扫 SIM 存储，确保遗留短信仍会进入统一处理链。
+					if worker.Modem != nil {
+						worker.Modem.CheckAllSMS()
+					}
 				case smsModeQMI:
 					if worker.QMICore != nil {
 						if err := worker.CheckAllSMSQMI(); err != nil {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groundwire 短信接入</title>
+<style>body{font:16px/1.6 system-ui;margin:24px auto;padding:0 16px;max-width:780px;color:#182332;background:#fff}section,#login{border:1px solid #ccc;padding:16px;margin:16px 0}input,button,textarea{font:inherit;padding:8px;margin:6px 0;box-sizing:border-box}input{display:block;width:100%;max-width:520px}textarea{display:block;width:100%;min-height:48px;resize:vertical}button{cursor:pointer}#status{color:#a3321d}h1{font-size:24px}h2{font-size:20px}h3{margin-top:18px}</style>
+<h1>Groundwire 短信接入</h1>
+<p>登录后，把对应内容复制到 Groundwire 的账户 → 高级设置 → Web Services。下面已经按 Groundwire 的字段名称列出，可逐项复制。</p>
+<div id="login"><label>网页管理员账号<input id="user" autocomplete="username" required></label><label>网页管理员密码<input id="password" type="password" autocomplete="current-password" required></label><button id="load-settings" type="button">查看接入配置</button></div>
+<p id="status" role="status"></p><main id="settings"><section><h2>请先登录</h2><p>提交上面的管理员账号和密码后，这里会显示 SMS Sender、SMS Fetcher 的 URL、POST Data 和复制按钮。</p></section></main>
+<section><h2>字段填写规则</h2><p><strong>SMS Sender：</strong>URL 填 Sender URL；POST Data 填 Sender POST；Content Type 填 application/x-www-form-urlencoded；Method 选择 POST；Timeout 建议 30 秒；Custom Headers 留空；Username 和 Password 留空（账号密钥已包含在 POST Data 中）。</p><p><strong>SMS Fetcher：</strong>URL、POST Data、Content Type、Method 按 Fetcher 区域填写；Custom Headers、Username、Password 留空；Timeout 建议 30 秒。</p><p>开启账户的 SIMPLE、Delivery Notifications，并启用可用的已读回执和本地删除同步选项。Fetch 按绑定的 SIM 同步收信和成功提交的发信记录；打开应用或执行 Fetch 时拉取，当前没有锁屏推送。</p><p>本地删除同步要求客户端启用对应功能；不要启用“为所有人删除”。如果 Fetcher 不显示历史，可以在 POST Data 末尾加上 <code>&amp;format=legacy</code> 再验证。</p><p>没有稳定请求标识时，同一账号一分钟内发送相同号码和内容会复用上一请求，避免重复发送。发送结果不确定时，请先检查短信中心记录，不要立即重发。</p></section>
+<script>
+const statusEl=document.querySelector('#status');
+document.querySelector('#load-settings').addEventListener('click',async ()=>{
+statusEl.textContent='正在登录…';
+try{
+const login=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.querySelector('#user').value,password:document.querySelector('#password').value})});
+const session=await login.json();if(!login.ok||!session.token)throw new Error(session.message||'登录失败');
+document.querySelector('#password').value='';
+const result=await fetch('/api/groundwire/setup',{headers:{Authorization:'Bearer '+session.token}});
+const data=await result.json();if(!result.ok)throw new Error(data.message||'配置读取失败');
+if(!Array.isArray(data.accounts)||data.accounts.length===0)throw new Error('当前没有启用的 Groundwire 短信账号，请先检查服务配置');
+document.querySelector('#settings').replaceChildren();
+for(const account of data.accounts){
+const section=document.createElement('section');const title=document.createElement('h2');title.textContent='短信账号 '+account.username;section.append(title);
+const renderService=(name, fields)=>{const box=document.createElement('div');const heading=document.createElement('h3');heading.textContent=name;box.append(heading);for(const [label,value] of fields){const textLabel=document.createElement('label');textLabel.textContent=label;const input=document.createElement('textarea');input.readOnly=true;input.value=value;input.rows=value.length>120?4:1;box.append(textLabel,input)}section.append(box)};
+renderService('SMS Sender', [['URL',account.send_url],['POST Data',account.send_post],['Content Type',account.content_type],['Custom Headers','（留空）'],['Method','POST'],['Timeout','30'],['Username','（留空）'],['Password','（留空）']]);
+renderService('SMS Fetcher', [['URL',account.fetch_url],['POST Data',account.fetch_post],['Content Type',account.content_type],['Custom Headers','（留空）'],['Method','POST'],['Timeout','30'],['Username','（留空）'],['Password','（留空）']]);
+}statusEl.textContent='配置内含专用短信密钥，请勿分享。';document.querySelector('#login').hidden=true;
+}catch(error){statusEl.textContent=error.message;document.querySelector('#settings').innerHTML='<section><h2>暂时无法显示接入配置</h2><p>请根据上方提示重新登录；如果仍然失败，请检查 Groundwire 账号是否已启用。</p></section>'}
+});
+</script></html>

@@ -6,6 +6,18 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     {
+      path: '/phone',
+      name: 'WebPhone',
+      component: () => import('../views/WebPhone.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/asterisk',
+      name: 'Asterisk',
+      component: () => import('../views/Asterisk.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/login',
       name: 'Login',
       component: () => import('../views/Login.vue')
@@ -32,6 +44,12 @@ const router = createRouter({
       path: '/settings',
       name: 'Settings',
       component: () => import('../views/Settings.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/infrastructure',
+      name: 'Infrastructure',
+      component: () => import('../views/Infrastructure.vue'),
       meta: { requiresAuth: true }
     },
     {
