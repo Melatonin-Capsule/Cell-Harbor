@@ -1327,6 +1327,9 @@ func (s *Server) handleDeviceMgmtUpdateDevice(c *gin.Context) {
 
 	req.Config.ID = id
 	newCfg := deviceConfigFromDTOWithBase(req.Config, oldMD)
+	// AT 端口属于部署时的硬件资源分配，不允许通过设备管理 API 重绑。
+	// 保留已保存的端口，避免与电话服务等独占该串口的组件发生竞争。
+	newCfg.ATPort = oldMD.ATPort
 	newCfg, forcedWarning := normalizeManagedDeviceConfig(newCfg)
 	if err := validateManagedNetworkConfig(newCfg); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})

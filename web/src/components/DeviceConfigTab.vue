@@ -25,10 +25,6 @@ const activeControlDevice = computed(() => props.deviceStatus?.control_device ||
 const activeInterface = computed(() => props.deviceStatus?.interface || props.editConfig?.interface)
 const activeATPort = computed(() => props.deviceStatus?.at_port || props.editConfig?.at_port)
 const activeUsbPath = computed(() => props.deviceStatus?.usb_path || props.editConfig?.usb_path)
-const availableATPorts = computed(() => [...new Set((props.atPortOptions || [])
-  .map(port => String(port || '').trim())
-  .filter(Boolean))])
-
 const isQMIBackendOnly = computed(() => isWwanQmiControlPath(activeControlDevice.value))
 const isMBIMBackendOnly = computed(
   () => String(props.editConfig?.device_backend || '').toLowerCase() === 'mbim'
@@ -92,21 +88,8 @@ watch(
       </div>
       <div class="space-y-1">
         <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">AT 端口</label>
-        <el-select
-          v-model="editConfig.at_port"
-          class="w-full"
-          clearable
-          placeholder="由系统自动探测"
-          no-data-text="未发现可用 AT 端口"
-        >
-          <el-option
-            v-for="port in availableATPorts"
-            :key="port"
-            :label="port === activeATPort ? `${port}（当前使用）` : port"
-            :value="port"
-          />
-        </el-select>
-        <div class="text-xs text-gray-500 dark:text-gray-400">清空选择可恢复由系统自动探测；保存后会重启此设备以应用端口。</div>
+        <el-input :model-value="activeATPort || ''" disabled placeholder="由系统自动探测" />
+        <div class="text-xs text-gray-500 dark:text-gray-400">AT 端口由设备部署锁定，不能在设备管理中修改。</div>
       </div>
       <div class="space-y-1">
         <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">控制设备</label>

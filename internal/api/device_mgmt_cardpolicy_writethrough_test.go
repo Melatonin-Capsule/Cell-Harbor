@@ -50,6 +50,7 @@ server:
 devices:
   - id: wwan9
     interface: wwan9
+    at_port: /dev/ttyUSB3
 `)
 	if err := config.InitGlobalManager(path); err != nil {
 		t.Fatalf("InitGlobalManager() error = %v", err)
@@ -58,7 +59,7 @@ devices:
 
 	// 仅改设备名称；DTO 不携带策略（等价于前端配置页不再编辑策略，策略字段恒零）。
 	// 旧实现会把 network=false/vowifi=false/ip="" 透写从而清空卡策略。
-	body := `{"config":{"id":"wwan9","name":"renamed"}}`
+	body := `{"config":{"id":"wwan9","name":"renamed","at_port":"/dev/ttyUSB2"}}`
 	rec := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(rec)
 	ctx.Params = gin.Params{{Key: "device_id", Value: "wwan9"}}
@@ -69,6 +70,13 @@ devices:
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	updated, err := config.GetDeviceByID("wwan9")
+	if err != nil {
+		t.Fatalf("读取更新后设备配置失败: %v", err)
+	}
+	if updated == nil || updated.ATPort != "/dev/ttyUSB3" {
+		t.Fatalf("AT 端口被设备管理 API 改写: %+v", updated)
 	}
 
 	// 卡策略必须原样保留，未被设备保存清空。
