@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/1239t/vohive/internal/config"
+	"github.com/1239t/vohive/internal/db"
 )
 
 func TestQMIManagedAttachmentChanged(t *testing.T) {
@@ -149,6 +150,29 @@ func TestApplyQMIManagedAttachment(t *testing.T) {
 	got = applyQMIManagedAttachment(cfg, dev)
 	if got.ATPort != "/dev/ttyUSB3" || got.ManagePort != "/dev/ttyUSB3" {
 		t.Fatalf("empty configured AT port must adopt discovered port, got %#v", got)
+	}
+}
+
+func TestApplyManagedATPortPreservesConfiguredPort(t *testing.T) {
+	cfg := config.DeviceConfig{ATPort: "/dev/ttyUSB3"}
+	got := applyManagedATPort(cfg, "/dev/ttyUSB2")
+	if got.ATPort != "/dev/ttyUSB3" || got.ManagePort != "/dev/ttyUSB3" {
+		t.Fatalf("configured AT port was not preserved: %#v", got)
+	}
+}
+
+func TestApplyManagedATPortUsesPersistedPortAfterColdRecovery(t *testing.T) {
+	if err := db.Init(filepath.Join(t.TempDir(), "devices.db")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.DB = nil })
+	if err := db.UpsertDevice("867018069509630", "ec25", "EC25", "/dev/ttyUSB3"); err != nil {
+		t.Fatal(err)
+	}
+
+	got := applyManagedATPort(config.DeviceConfig{ModemIMEI: "867018069509630"}, "/dev/ttyUSB2")
+	if got.ATPort != "/dev/ttyUSB3" || got.ManagePort != "/dev/ttyUSB3" {
+		t.Fatalf("persisted AT port was not restored: %#v", got)
 	}
 }
 

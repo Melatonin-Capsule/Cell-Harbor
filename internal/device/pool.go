@@ -1846,19 +1846,40 @@ func applyQMIManagedAttachment(cfg config.DeviceConfig, dev QMIDevice) config.De
 	if v := strings.TrimSpace(dev.USBPath); v != "" {
 		cfg.USBPath = v
 	}
-	// AT 口是设备配置中的资源归属，不是可随硬件扫描漂移的路径。
-	// 例如 ttyUSB2 可能由 Asterisk 独占，而本服务必须始终使用配置的
-	// ttyUSB3。恢复扫描仍可更新 QMI/网卡等可重枚举的附着信息，但绝不
-	// 覆盖一个已明确配置的 AT 口。
-	if configuredATPort := strings.TrimSpace(cfg.ATPort); configuredATPort != "" {
-		cfg.ATPort = configuredATPort
-		cfg.ManagePort = configuredATPort
-	} else if v := strings.TrimSpace(dev.ATPort); v != "" {
-		cfg.ATPort = v
-		cfg.ManagePort = v
-	}
+	cfg = applyManagedATPort(cfg, dev.ATPort)
 	if v := strings.TrimSpace(dev.AudioDevice); v != "" {
 		cfg.AudioDevice = v
+	}
+	return cfg
+}
+
+// lockedATPort returns the deployment-owned AT port. Runtime config no longer
+// persists port fields, so a modem reset must also consult the device record.
+// This prevents discovery's default primary port from taking over a port that
+// is reserved by another service (for example Asterisk on ttyUSB2).
+func lockedATPort(cfg config.DeviceConfig) string {
+	if v := strings.TrimSpace(cfg.ATPort); v != "" {
+		return v
+	}
+	if db.DB == nil || strings.TrimSpace(cfg.ModemIMEI) == "" {
+		return ""
+	}
+	var saved db.Device
+	if err := db.DB.Select("port").Where("imei = ?", strings.TrimSpace(cfg.ModemIMEI)).First(&saved).Error; err != nil {
+		return ""
+	}
+	return strings.TrimSpace(saved.Port)
+}
+
+func applyManagedATPort(cfg config.DeviceConfig, discovered string) config.DeviceConfig {
+	if locked := lockedATPort(cfg); locked != "" {
+		cfg.ATPort = locked
+		cfg.ManagePort = locked
+		return cfg
+	}
+	if v := strings.TrimSpace(discovered); v != "" {
+		cfg.ATPort = v
+		cfg.ManagePort = v
 	}
 	return cfg
 }
@@ -1998,8 +2019,7 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 				}
 				cfg.ControlDevice = strings.TrimSpace(hw.ControlPath)
 				cfg.QMIDevice = strings.TrimSpace(hw.ControlPath)
-				cfg.ATPort = hw.ATPort
-				cfg.ManagePort = hw.ATPort
+				cfg = applyManagedATPort(cfg, hw.ATPort)
 			} else {
 				cfg = applyQMIManagedAttachment(cfg, QMIDevice{
 					ControlPath:  hw.ControlPath,
@@ -2041,8 +2061,7 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 				}
 				cfg.ControlDevice = strings.TrimSpace(hw.ControlPath)
 				cfg.QMIDevice = strings.TrimSpace(hw.ControlPath)
-				cfg.ATPort = hw.ATPort
-				cfg.ManagePort = hw.ATPort
+				cfg = applyManagedATPort(cfg, hw.ATPort)
 			} else {
 				cfg = applyQMIManagedAttachment(cfg, QMIDevice{
 					ControlPath:  hw.ControlPath,
@@ -2109,8 +2128,11 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 					continue
 				}
 			}
-			currentATPort := hw.ATPort
-			if currentATPort != "" && currentATPort != worker.Config.ATPort {
+			currentATPort := lockedATPort(md)
+			if currentATPort == "" {
+				currentATPort = strings.TrimSpace(hw.ATPort)
+			}
+			if currentATPort != "" && currentATPort != worker.ResolvedATPort() {
 				logger.Info("检测到设备端口变化，重建 Worker",
 					"device", md.ID, "old_port", worker.Config.ATPort, "new_port", currentATPort)
 				p.teardownVoWiFiForReconnect(md.ID)
@@ -2125,8 +2147,7 @@ func (p *Pool) rescanAndReconnect(opts rescanReconnectOptions) error {
 					}
 					cfg.ControlDevice = strings.TrimSpace(hw.ControlPath)
 					cfg.QMIDevice = strings.TrimSpace(hw.ControlPath)
-					cfg.ATPort = hw.ATPort
-					cfg.ManagePort = hw.ATPort
+					cfg = applyManagedATPort(cfg, hw.ATPort)
 				} else {
 					cfg = applyQMIManagedAttachment(cfg, hwQMI)
 				}
