@@ -40,6 +40,39 @@ CellHarbor provides a responsive web console for Qualcomm-based LTE and 5G modem
 - Browser alerts for incoming calls and SMS, plus optional Telegram, Feishu, QQ, Bark, email, Pushplus, and webhook notifications.
 - GitHub Actions releases for Linux amd64, arm64, and armv7.
 
+### Groundwire SMS Web Service setup
+
+Use a dedicated HTTPS endpoint for Groundwire SMS synchronization. Do not expose
+the CellHarbor administrator password, SMS token, SIM identifiers, phone
+numbers, certificate private key, or a production domain in documentation,
+screenshots, or source control.
+
+1. Prepare a domain you control, for example `sms.example.com`, and point its
+   DNS A/AAAA record to the CellHarbor server. Use a separate hostname if the
+   management console is not intended to be public.
+2. Obtain a publicly trusted TLS certificate for that hostname. Let’s Encrypt
+   through the **Network & Certificates** page is recommended. Verify that the
+   certificate covers the exact hostname used by the iPhone and that its renewal
+   remains enabled.
+3. In CellHarbor, configure the Groundwire account with a dedicated SIP user,
+   a strong random SMS token, the intended device, and its bound SIM. Keep this
+   configuration private and restrict its file permissions to the service owner.
+4. Open the authenticated Groundwire setup page. Copy the generated **Custom
+   SMS Sender** and **SMS Fetcher** URLs and POST templates; they contain the
+   SMS token and must be treated as credentials.
+5. On the iPhone, open Groundwire account **Advanced Settings**, enable
+   **SIMPLE** and preferably delivery notifications, then open **Web Services**.
+   Paste the generated Sender and Fetcher values, set content type to
+   `application/x-www-form-urlencoded`, and retain the generated `%...%`
+   substitutions exactly as shown.
+6. Open Groundwire to perform the first fetch and send a controlled test SMS in
+   both directions. For deletion synchronization, enable local deletion support
+   and receipt notifications; keep remote deletion disabled.
+
+Groundwire synchronization is fetch/history based. It does not provide an HTTP
+push registration for reliable locked-screen delivery; use native mobile push
+or browser/external notifications separately where required.
+
 ### Architecture
 
 - **Backend:** Go, Gin, GORM, Viper, sipgo, euicc-go
@@ -77,6 +110,34 @@ CellHarbor は Quectel EC20、EC21、EC25、EG25、EM20 など、Qualcomm ベー
 - インターフェース固定のデバイス別プロキシと上流ルーティング。
 - 着信・SMS のブラウザ通知、および Telegram、Feishu、QQ、Bark、メール、Pushplus、Webhook 通知。
 - Linux amd64、arm64、armv7 向け GitHub Actions リリース。
+
+### Groundwire SMS Web Service の設定
+
+Groundwire の SMS 同期には専用 HTTPS エンドポイントを使用します。CellHarbor
+管理者パスワード、SMS トークン、SIM 識別子、電話番号、証明書秘密鍵、本番ドメインを
+ドキュメント、スクリーンショット、ソース管理に公開しないでください。
+
+1. `sms.example.com` のように管理するドメインを準備し、DNS の A/AAAA レコードを
+   CellHarbor サーバーへ向けます。管理画面を公開しない場合は専用ホスト名を使います。
+2. このホスト名に対する公開信頼済み TLS 証明書を取得します。**ネットワークと証明書**
+   画面からの Let’s Encrypt 利用を推奨します。iPhone で使うホスト名が証明書に含まれ、
+   自動更新が有効なことを確認してください。
+3. CellHarbor で Groundwire 用の SIP ユーザー、強力なランダム SMS トークン、対象
+   デバイス、紐付く SIM を設定します。この設定は非公開にし、設定ファイルの権限を
+   サービス所有者だけに制限します。
+4. 認証済みの Groundwire 設定ページを開き、生成された **Custom SMS Sender** と
+   **SMS Fetcher** の URL と POST テンプレートをコピーします。SMS トークンを含むため
+   認証情報として扱ってください。
+5. iPhone の Groundwire でアカウントの **Advanced Settings** を開き、**SIMPLE** と
+   可能であれば配信通知を有効にしてから **Web Services** を開きます。生成された
+   Sender/Fetcher を貼り付け、Content-Type を
+   `application/x-www-form-urlencoded` に設定します。生成された `%...%` 置換文字列は
+   変更しないでください。
+6. Groundwire を開いて最初の取得を実行し、双方向のテスト SMS を送ります。削除同期を
+   使う場合はローカル削除サポートと受領通知を有効にし、リモート削除は無効のままにします。
+
+Groundwire の同期は取得・履歴同期方式です。ロック画面への確実な配信を行う HTTP Push
+登録は提供しません。必要に応じてネイティブ Push、ブラウザ通知、外部通知を別途利用してください。
 
 ## Legacy feature summary
 
