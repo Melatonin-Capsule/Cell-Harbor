@@ -337,8 +337,12 @@ func (p *Pool) AddWorkerFromConfig(devCfg config.DeviceConfig) (*Worker, error) 
 				if devCfg.USBPath == "" {
 					devCfg.USBPath = d.USBPath
 				}
-				devCfg.ATPort = d.ATPort
-				devCfg.ManagePort = d.ATPort
+				// 已配置的 AT 口是部署时分配的独占资源，不能被重新发现的
+				// USB 端口覆盖；仅为旧的无端口配置补齐发现结果。
+				if strings.TrimSpace(devCfg.ATPort) == "" {
+					devCfg.ATPort = d.ATPort
+					devCfg.ManagePort = d.ATPort
+				}
 				break
 			}
 		}

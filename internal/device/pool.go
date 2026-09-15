@@ -1846,7 +1846,14 @@ func applyQMIManagedAttachment(cfg config.DeviceConfig, dev QMIDevice) config.De
 	if v := strings.TrimSpace(dev.USBPath); v != "" {
 		cfg.USBPath = v
 	}
-	if v := strings.TrimSpace(dev.ATPort); v != "" {
+	// AT 口是设备配置中的资源归属，不是可随硬件扫描漂移的路径。
+	// 例如 ttyUSB2 可能由 Asterisk 独占，而本服务必须始终使用配置的
+	// ttyUSB3。恢复扫描仍可更新 QMI/网卡等可重枚举的附着信息，但绝不
+	// 覆盖一个已明确配置的 AT 口。
+	if configuredATPort := strings.TrimSpace(cfg.ATPort); configuredATPort != "" {
+		cfg.ATPort = configuredATPort
+		cfg.ManagePort = configuredATPort
+	} else if v := strings.TrimSpace(dev.ATPort); v != "" {
 		cfg.ATPort = v
 		cfg.ManagePort = v
 	}

@@ -122,14 +122,14 @@ func TestApplyQMIManagedAttachment(t *testing.T) {
 	if got.USBPath != "/sys/bus/usb/devices/1-10" {
 		t.Fatalf("USBPath = %q, want /sys/bus/usb/devices/1-10", got.USBPath)
 	}
-	if got.ATPort != "/dev/ttyUSB3" {
-		t.Fatalf("ATPort = %q, want /dev/ttyUSB3", got.ATPort)
+	if got.ATPort != "/dev/ttyUSB2" {
+		t.Fatalf("ATPort = %q, want configured /dev/ttyUSB2", got.ATPort)
 	}
 	if got.QMIDevice != "/dev/cdc-wdm0" {
 		t.Fatalf("QMIDevice = %q, want /dev/cdc-wdm0", got.QMIDevice)
 	}
-	if got.ManagePort != "/dev/ttyUSB3" {
-		t.Fatalf("ManagePort = %q, want /dev/ttyUSB3", got.ManagePort)
+	if got.ManagePort != "/dev/ttyUSB2" {
+		t.Fatalf("ManagePort = %q, want configured /dev/ttyUSB2", got.ManagePort)
 	}
 	if got.AudioDevice != "hw:2,0" {
 		t.Fatalf("AudioDevice = %q, want hw:2,0", got.AudioDevice)
@@ -142,6 +142,13 @@ func TestApplyQMIManagedAttachment(t *testing.T) {
 	got = applyQMIManagedAttachment(cfg, dev)
 	if got.AudioDevice != "hw:1,0" {
 		t.Fatalf("AudioDevice after empty live value = %q, want hw:1,0", got.AudioDevice)
+	}
+
+	cfg.ATPort = ""
+	cfg.ManagePort = ""
+	got = applyQMIManagedAttachment(cfg, dev)
+	if got.ATPort != "/dev/ttyUSB3" || got.ManagePort != "/dev/ttyUSB3" {
+		t.Fatalf("empty configured AT port must adopt discovered port, got %#v", got)
 	}
 }
 
