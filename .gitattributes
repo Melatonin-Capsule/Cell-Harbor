@@ -1,0 +1,2 @@
+# Preserve the upstream GPL source exactly, including its historic whitespace.
+deploy/telephony/asterisk/modules/linux-amd64/source/** -whitespace

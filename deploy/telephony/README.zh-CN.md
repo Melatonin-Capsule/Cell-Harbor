@@ -9,6 +9,8 @@
 - `ddns-go/`：Docker Compose 和不含凭据的 ddns-go 配置模板。
 - `acme/`：CellHarbor ACME 配置模板。
 
+`asterisk/modules/linux-amd64/chan_quectel.so` 是已验证的蜂窝语音驱动（Asterisk 22.5.2、linux/amd64）。其 GPL-2.0 源码与许可证位于同一目录下的 `source/`；不匹配的 Asterisk 版本或 arm64/armv7 必须从源码重新构建，不能加载此二进制文件。
+
 ## 初次安装
 
 在已安装 CellHarbor、Asterisk、Docker Compose 的 Debian/Ubuntu 主机执行：

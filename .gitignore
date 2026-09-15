@@ -10,6 +10,10 @@
 *.so
 *.dylib
 
+# The supported prebuilt Asterisk module is intentionally versioned with the
+# telephony deployment package.
+!deploy/telephony/asterisk/modules/linux-amd64/chan_quectel.so
+
 # 数据和日志目录
 /data/
 /logs/
