@@ -11,6 +11,40 @@
 
 `asterisk/modules/linux-amd64/chan_quectel.so` 是已验证的蜂窝语音驱动（Asterisk 22.5.2、linux/amd64）。其 GPL-2.0 源码与许可证位于同一目录下的 `source/`；不匹配的 Asterisk 版本或 arm64/armv7 必须从源码重新构建，不能加载此二进制文件。
 
+## chan_quectel 蜂窝语音驱动
+
+该驱动让 Asterisk 通过 Quectel modem 发起和接收蜂窝电话，是 `Dial(Quectel/...)` 所需组件。没有它时，CellHarbor 的设备管理、短信、DDNS 和 ACME 仍可运行，但不能提供蜂窝语音。
+
+随仓库提供的预编译文件位于：
+
+```text
+deploy/telephony/asterisk/modules/linux-amd64/chan_quectel.so
+```
+
+它只经过以下组合验证：
+
+| 项目 | 固定值 |
+| --- | --- |
+| 系统架构 | Linux amd64 / x86_64 |
+| Asterisk | 22.5.2 |
+| 模块版本 | 1.1，revision `43gh=47cg` |
+| SHA-256 | `bd31efabfd5fcf5437215b39dd71452780c6299815e7a93d92899b146f8b018f` |
+| 运行库 | `libsqlite3.so.0`、`libasound.so.2`、glibc |
+
+`install.sh` 只会在上述 Asterisk/amd64 组合中安装它到 `/usr/lib/x86_64-linux-gnu/asterisk/modules/chan_quectel.so`；不兼容时会停止并提示从源码构建。不要通过强制复制跳过该检查，否则 Asterisk 可能拒绝加载模块或异常退出。
+
+安装后验证：
+
+```sh
+sudo systemctl restart asterisk
+sudo asterisk -rx 'module show like quectel'
+sudo asterisk -rx 'quectel show version'
+```
+
+预期能看到 `chan_quectel.so` 状态为 `Running`，并显示模块版本。再确认 `/etc/asterisk/quectel.conf` 中的 `data=/dev/ttyUSB2`，且 CellHarbor 只持有 `/dev/ttyUSB3`。
+
+驱动遵循 GPL-2.0。完整对应源码、版权和许可证位于 `asterisk/modules/linux-amd64/source/`，来源固定为 `IchthysMaranatha/asterisk-chan-quectel` commit `3d45c7f072131296a7e3c1a4faf5bb18751dbd87`。在 arm64、armv7 或其他 Asterisk 版本上，应使用这份源码和目标机的 Asterisk 开发头文件重新构建，随后再部署生成的 `.so`。
+
 ## 初次安装
 
 在已安装 CellHarbor、Asterisk、Docker Compose 的 Debian/Ubuntu 主机执行：

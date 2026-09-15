@@ -11,6 +11,7 @@ CellHarbor provides a web console for Qualcomm-based LTE and 5G modems, includin
 - Restores a modem to its persisted AT port after a USB re-enumeration, so a reset no longer sends CellHarbor to Asterisk's voice port.
 - Locks modem-port ownership: **Asterisk uses `/dev/ttyUSB2`** for cellular voice, while **CellHarbor uses `/dev/ttyUSB3`** for device management. The Device page shows the fixed port and no longer permits selecting it.
 - Adds a reusable [telephony deployment bundle](deploy/telephony/README.zh-CN.md) for Asterisk, ACME and ddns-go. It includes safe templates, systemd port isolation and a ddns-go update service; it deliberately excludes production credentials and certificates.
+- The bundle includes a GPL-2.0 `chan_quectel.so` for the verified Linux amd64 / Asterisk 22.5.2 combination, plus its complete corresponding source. Other architectures or Asterisk versions must rebuild the driver.
 
 The recovery improvement prevents a modem reset from leaving device management unable to start. A modem hardware/firmware reset can still interrupt an active call and should be investigated separately if it recurs.
 
