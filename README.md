@@ -4,13 +4,81 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](go.mod)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js)](web/package.json)
 
-> 携帯回線、SMS、WebRTC を一元管理するセルラーゲートウェイ。
+<p>
+  <a href="#english"><img alt="English" src="https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge" /></a>
+  <a href="#japanese"><img alt="日本語" src="https://img.shields.io/badge/言語-日本語-DC2626?style=for-the-badge" /></a>
+</p>
+
+<a id="english"></a>
+
+## English
+
 > A cellular gateway for unified modem, SMS, and WebRTC management.
 
 CellHarbor provides a responsive web console for Qualcomm-based LTE and 5G modems, including Quectel EC20, EC21, EC25, EG25, and EM20 series devices.
+
+### Pages and functions
+
+| Page | What it does |
+| --- | --- |
+| Dashboard | Shows managed devices, modem health, registration, signal, traffic, public IP addresses, and recent call records. |
+| Devices | Adds and manages modems; shows overview, SIM identity, carrier registration, network status, traffic, AT terminal, USSD, eSIM, and per-SIM policy controls. |
+| SMS Center | Groups messages into conversations, sends SMS, manages read state and contacts, and provides Groundwire synchronization settings. |
+| Browser Phone | Registers a dedicated WebRTC SIP extension through WSS, makes calls with browser audio, displays call state, and sends DTMF during a call. HTTPS, a valid certificate, and microphone permission are required. |
+| Asterisk | Creates and manages SIP users, selects an Asterisk control port, enables browser WebRTC, previews configuration, and applies pending Asterisk changes. |
+| Proxy | Creates SOCKS5/HTTP proxy instances bound to modem interfaces, manages upstream proxies, and applies country-based VoWiFi routing rules. |
+| Live Logs | Streams runtime logs with filtering, search, pause/resume, download, and clear controls. |
+| Network & Certificates | Configures the web listener and HTTPS behavior, DDNS-go, ACME issuance/renewal, and inspects certificate paths and status. |
+| Settings | Changes administrator credentials, chooses Chinese/English/Japanese display language, configures browser alerts and external notification channels, checks releases, and opens API documentation. |
+
+### Features
+
+- Multi-modem USB hot-plug discovery, health checks, and real-time status.
+- SMS, USSD, eSIM lifecycle operations, and SIM-specific network/VoWiFi/airplane-mode policies.
+- Asterisk, SIP, Groundwire, browser WebRTC, call records, and DTMF support.
+- Per-device proxy instances with interface binding and upstream routing.
+- Browser alerts for incoming calls and SMS, plus optional Telegram, Feishu, QQ, Bark, email, Pushplus, and webhook notifications.
+- GitHub Actions releases for Linux amd64, arm64, and armv7.
+
+### Architecture
+
+- **Backend:** Go, Gin, GORM, Viper, sipgo, euicc-go
+- **Frontend:** Vue 3, Vite, Tailwind CSS, Element Plus
+- **Database:** SQLite
+- **Release:** Push a tag such as `v0.0.5` to publish architecture-specific Linux binaries.
+
+<a id="japanese"></a>
+
+## 日本語
+
+> 携帯回線、SMS、WebRTC を一元管理するセルラーゲートウェイ。
+
 CellHarbor は Quectel EC20、EC21、EC25、EG25、EM20 など、Qualcomm ベースの LTE/5G モデム向けにレスポンシブな Web 管理画面を提供します。
 
-## Features / 主な機能
+### 画面と機能
+
+| 画面 | 機能 |
+| --- | --- |
+| ダッシュボード | 管理中デバイス、モデムの正常性、登録状態、信号、通信量、グローバル IP、最近の通話履歴を表示します。 |
+| デバイス管理 | モデムの追加・管理、概要、SIM 識別情報、キャリア登録、ネットワーク、通信量、AT ターミナル、USSD、eSIM、SIM ごとのポリシーを扱います。 |
+| SMS センター | SMS を会話単位で表示し、送信、既読状態・連絡先の管理、Groundwire 同期設定を行います。 |
+| ブラウザ電話 | WSS 経由で専用 WebRTC SIP 内線を登録し、ブラウザ音声で発信、通話状態の確認、通話中の DTMF 送信を行います。HTTPS、有効な証明書、マイク権限が必要です。 |
+| Asterisk | SIP ユーザーの作成・管理、Asterisk 制御ポートの選択、ブラウザ WebRTC の有効化、設定プレビュー、保留中の設定適用を行います。 |
+| プロキシ管理 | モデムのネットワークインターフェースに固定した SOCKS5/HTTP プロキシ、上流プロキシ、国別 VoWiFi ルーティング規則を管理します。 |
+| リアルタイムログ | 実行ログをストリーミング表示し、絞り込み、検索、一時停止・再開、ダウンロード、消去を行います。 |
+| ネットワークと証明書 | Web 待受、HTTPS、DDNS-go、ACME 証明書の発行・更新、証明書パスと状態を管理します。 |
+| システム設定 | 管理者認証情報、表示言語（中国語・英語・日本語）、ブラウザ通知、外部通知、更新確認、API ドキュメントを設定します。 |
+
+### 主な機能
+
+- 複数モデムの USB ホットプラグ検出、ヘルスチェック、リアルタイム状態表示。
+- SMS、USSD、eSIM ライフサイクル、SIM ごとのネットワーク・VoWiFi・機内モードポリシー。
+- Asterisk、SIP、Groundwire、ブラウザ WebRTC、通話履歴、DTMF。
+- インターフェース固定のデバイス別プロキシと上流ルーティング。
+- 着信・SMS のブラウザ通知、および Telegram、Feishu、QQ、Bark、メール、Pushplus、Webhook 通知。
+- Linux amd64、arm64、armv7 向け GitHub Actions リリース。
+
+## Legacy feature summary
 
 | Feature | English | 日本語 |
 | --- | --- | --- |
