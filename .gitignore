@@ -72,6 +72,8 @@ docs/vohive-forum-tutorial-short.md
 docs/vohive-forum-tutorial.md
 .codex
 docs/*
+!docs/images/
+!docs/images/cell-harbor-hero.png
 web/tests
 .worktrees/
 Quectel_EC2xEG2xEG9xEM05_Series_AT_Commands_Manual_V2.2.pdf

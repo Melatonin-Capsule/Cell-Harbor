@@ -1,5 +1,9 @@
 # Cell-Harbor
 
+<p align="center">
+  <img src="docs/images/cell-harbor-hero.png" alt="Cell-Harbor cellular communication gateway" width="100%">
+</p>
+
 ## English
 
 > A cellular gateway for unified modem, SMS, SIP, and WebRTC management.
