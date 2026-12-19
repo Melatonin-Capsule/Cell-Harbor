@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/1239t/vohive/internal/asterisk"
 	"github.com/1239t/vohive/internal/config"
+	"github.com/1239t/vohive/internal/db"
 	"github.com/gin-gonic/gin"
 )
 
@@ -68,16 +70,45 @@ func (s *Server) registerAsteriskRoutes(group *gin.RouterGroup) {
 		c.JSON(http.StatusOK, state)
 	})
 	routes.GET("/call-records", func(c *gin.Context) {
-		records, err := m.ListCallRecords(100)
+		live, err := m.ListCallRecords(0)
 		if err != nil {
 			asteriskError(c, err)
 			return
+		}
+		archived, err := db.ListImportedCallHistory()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "读取归档通话记录失败"})
+			return
+		}
+		records := make([]asterisk.CallRecord, 0, len(live)+len(archived))
+		seen := make(map[string]struct{})
+		appendRecord := func(row asterisk.CallRecord) {
+			key := strings.Join([]string{row.DeviceID, row.Extension, row.Number, row.Direction, row.StartedAt}, "\x00")
+			if _, ok := seen[key]; ok {
+				return
+			}
+			seen[key] = struct{}{}
+			records = append(records, row)
+		}
+		for _, row := range live {
+			appendRecord(row)
+		}
+		for _, row := range archived {
+			appendRecord(asterisk.CallRecord{DeviceID: row.DeviceID, Extension: row.Extension, Number: row.Number, Direction: row.Direction, StartedAt: row.StartedAt})
+		}
+		sort.Slice(records, func(i, j int) bool { return records[i].StartedAt > records[j].StartedAt })
+		if len(records) > 100 {
+			records = records[:100]
 		}
 		c.JSON(http.StatusOK, gin.H{"records": records})
 	})
 	routes.DELETE("/call-records", func(c *gin.Context) {
 		if err := m.ClearCallRecords(); err != nil {
 			asteriskError(c, err)
+			return
+		}
+		if err := db.ClearImportedCallHistory(); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "清除归档通话记录失败"})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"message": "通话记录已清除"})

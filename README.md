@@ -25,13 +25,22 @@ The recovery improvement prevents a modem reset from leaving device management u
 | --- | --- |
 | Dashboard | Real-time device health, registration, signal, traffic, public IP, and call records. |
 | Devices | Modem management, SIM identity, network status, AT terminal, USSD, eSIM, traffic, and per-SIM policies. |
-| SMS Center | Conversation view, SMS sending, contacts, read state, and Groundwire synchronization. |
+| SMS Center | Conversation view, SMS sending, contacts, read state, Groundwire synchronization, and portable history import/export. |
 | Browser Phone | WebRTC SIP registration, browser audio calls, call state, and DTMF. |
 | Asterisk | SIP users, browser WebRTC, configuration preview, and pending-change application. |
 | Proxy | Interface-bound SOCKS5/HTTP proxies, upstream proxies, and country-based VoWiFi routing. |
 | Live Logs | Stream, filter, search, pause, download, and clear runtime logs. |
 | Network & Certificates | Web listener, HTTPS, DDNS-go, ACME issuance/renewal, and certificate status. |
 | Settings | Credentials, display language, notifications, releases, and API documentation. |
+
+### History migration
+
+The SMS Center provides **Export history** and **Import history** actions. Export
+downloads an unencrypted, versioned JSON archive containing SMS and cellular call
+history. Import is idempotent: existing records are skipped, imported SMS never
+send notifications or create Groundwire sync events, and imported calls are stored
+separately from Asterisk's CDR file. Archives do not contain configuration,
+passwords, notification tokens, certificates, or delivery credentials.
 
 ### Asterisk setup
 

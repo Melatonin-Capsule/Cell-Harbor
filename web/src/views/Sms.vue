@@ -8,6 +8,7 @@ import { usePollingScheduler } from '../composables/usePollingScheduler'
 import { toAppError } from '../services/http'
 import { smsService, type SmsThreadQueryParams } from '../services/sms'
 import { infrastructureService, type GroundwireAccount } from '../services/infrastructure'
+import { historyService } from '../services/history'
 import PageHeader from '../components/PageHeader.vue'
 import { t } from '../i18n'
 import EmptyState from '../components/EmptyState.vue'
@@ -47,6 +48,8 @@ const threads = ref<SmsThread[]>([])
 const messagesLastOkAt = ref<number | null>(null)
 const messagesError = ref<{ message: string; status?: number; method?: string; url?: string } | null>(null)
 const groundwireAccounts = ref<GroundwireAccount[]>([])
+const historyBusy = ref(false)
+const historyFileInput = ref<HTMLInputElement | null>(null)
 
 const selectedDevice = ref<string>(typeof route.query.device === 'string' ? route.query.device : 'all')
 const selectedThreadKey = ref<string>(typeof route.query.contact === 'string' ? route.query.contact : '')
@@ -588,6 +591,55 @@ function openSendModal() {
   showSendModal.value = true
 }
 
+async function exportHistory() {
+  historyBusy.value = true
+  try {
+    const result = await historyService.export()
+    if (!result.ok) throw new Error(result.error.message || '导出失败')
+    const url = URL.createObjectURL(result.data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `cellharbor-history-${new Date().toISOString().slice(0, 10)}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('历史文件已下载')
+  } catch (e: unknown) {
+    ElMessage.error('导出失败：' + toAppError(e).message)
+  } finally {
+    historyBusy.value = false
+  }
+}
+
+function chooseHistoryFile() {
+  historyFileInput.value?.click()
+}
+
+async function importHistory(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!file.name.toLowerCase().endsWith('.json')) {
+    ElMessage.warning('请选择 CellHarbor 导出的 JSON 历史文件')
+    return
+  }
+  try {
+    await ElMessageBox.confirm('导入只会新增缺失的历史记录，不会发送短信、触发推送或同步到 Groundwire。', '导入历史记录？', { confirmButtonText: '导入', cancelButtonText: '取消', type: 'warning' })
+  } catch { return }
+  historyBusy.value = true
+  try {
+    const result = await historyService.import(file)
+    if (!result.ok) throw new Error(result.error.message || '导入失败')
+    const data = result.data
+    ElMessage.success(`已导入 ${data.sms_imported} 条短信、${data.calls_imported} 条通话记录；跳过 ${data.sms_skipped + data.calls_skipped} 条重复记录`)
+    await refreshAll()
+  } catch (e: unknown) {
+    ElMessage.error('导入失败：' + toAppError(e).message)
+  } finally {
+    historyBusy.value = false
+  }
+}
+
 async function handleSendModal() {
   if (!selectedSendDeviceId.value || !sendForm.value.phone || !sendForm.value.message) {
     ElMessage.warning('请填写完整信息')
@@ -722,6 +774,9 @@ async function confirmDeleteThread(thread: SmsThread) {
     <PageHeader :title="t('smsTitle')" :subtitle="t('smsSubtitle')">
       <template #actions>
         <div class="flex items-center gap-2">
+          <input ref="historyFileInput" type="file" accept="application/json,.json" class="hidden" @change="importHistory" />
+          <el-button :loading="historyBusy" @click="chooseHistoryFile">导入历史</el-button>
+          <el-button :loading="historyBusy" @click="exportHistory">导出历史</el-button>
           <RefreshButton :loading="loading" @click="refreshAll" />
           <el-button type="primary" @click="openSendModal" class="font-bold !border-0">
             <el-icon><Send24Regular /></el-icon>

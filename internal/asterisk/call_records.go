@@ -35,7 +35,8 @@ func (m *Manager) cdrPath() string {
 
 // ListCallRecords reads recent cellular calls from the CSV CDR backend.
 func (m *Manager) ListCallRecords(limit int) ([]CallRecord, error) {
-	if limit <= 0 || limit > 500 {
+	// A zero limit is used by a history export and means all CDR rows.
+	if limit < 0 || limit > 500 {
 		limit = 100
 	}
 	m.mu.Lock()
@@ -75,7 +76,7 @@ func (m *Manager) ListCallRecords(limit int) ([]CallRecord, error) {
 		}
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].StartedAt > records[j].StartedAt })
-	if len(records) > limit {
+	if limit > 0 && len(records) > limit {
 		records = records[:limit]
 	}
 	return records, nil

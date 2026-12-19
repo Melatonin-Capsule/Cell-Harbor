@@ -240,6 +240,8 @@ func (s *Server) newRouter() *gin.Engine {
 	{
 		api.GET("/openapi.yaml", s.handleOpenAPIYAML)
 		api.GET("/openapi.json", s.handleOpenAPIJSON)
+		api.GET("/history/export", s.handleHistoryExport)
+		api.POST("/history/import", s.handleHistoryImport)
 
 		// ===== 仪表盘 =====
 		api.GET("/dashboard/devices", s.handleListDevices)          // 获取所有设备概览（仪表盘卡片用）

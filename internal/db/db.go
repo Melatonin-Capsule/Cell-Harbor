@@ -107,6 +107,21 @@ type SMSContact struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
+// CallHistory holds call records imported from a CellHarbor history archive.
+// Live calls continue to be read from Asterisk's CDR file; imported records are
+// deliberately kept separately so an import never mutates Asterisk data.
+type CallHistory struct {
+	Fingerprint string    `gorm:"primaryKey" json:"fingerprint"`
+	DeviceID    string    `json:"device_id"`
+	Extension   string    `json:"extension"`
+	Number      string    `json:"number"`
+	Direction   string    `json:"direction"`
+	StartedAt   string    `gorm:"index" json:"started_at"`
+	ImportedAt  time.Time `json:"imported_at"`
+}
+
+func (CallHistory) TableName() string { return "call_history" }
+
 // Init 初始化数据库连接
 func Init(dbPath string) error {
 	var err error
@@ -160,6 +175,7 @@ func Init(dbPath string) error {
 		&SMSContact{},
 		&SMSDelivery{},
 		&SMSDeliveryPart{},
+		&CallHistory{},
 		&TrafficMinute{},
 		&TrafficHour{},
 		&TrafficDay{},
