@@ -20,11 +20,11 @@ const historyArchiveVersion = 1
 // historyArchive intentionally excludes configuration, credentials, TLS files
 // and delivery metadata. It is portable historical data only.
 type historyArchive struct {
-	Format     string                `json:"format"`
-	Version    int                   `json:"version"`
-	ExportedAt time.Time             `json:"exported_at"`
-	SMS        []historySMSRecord    `json:"sms"`
-	Calls      []historyCallRecord   `json:"call_history"`
+	Format     string              `json:"format"`
+	Version    int                 `json:"version"`
+	ExportedAt time.Time           `json:"exported_at"`
+	SMS        []historySMSRecord  `json:"sms"`
+	Calls      []historyCallRecord `json:"call_history"`
 }
 
 type historySMSRecord struct {
@@ -88,8 +88,12 @@ func (s *Server) handleHistoryExport(c *gin.Context) {
 		seenCalls[key] = struct{}{}
 		archive.Calls = append(archive.Calls, row)
 	}
-	for _, row := range liveCalls { appendCall(historyCallFromCDR(row)) }
-	for _, row := range archivedCalls { appendCall(historyCallFromDB(row)) }
+	for _, row := range liveCalls {
+		appendCall(historyCallFromCDR(row))
+	}
+	for _, row := range archivedCalls {
+		appendCall(historyCallFromDB(row))
+	}
 	sort.Slice(archive.Calls, func(i, j int) bool { return archive.Calls[i].StartedAt < archive.Calls[j].StartedAt })
 
 	name := fmt.Sprintf("cellharbor-history-%s.json", time.Now().UTC().Format("2006-01-02"))
